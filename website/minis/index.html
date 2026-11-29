@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050a14">
+<title>MCCT minis · MC Combat Tiers</title>
+<link rel="icon" href="../logo.png">
+<link rel="apple-touch-icon" href="../app-icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, hushed, a little magical — a slow descent into the dark
+   IDEA: a cave depth sounder; every rare answer takes you deeper toward bedrock
+   PICTURE: a slim glowing depth gauge (grass to bedrock) with a lit marker, and a huge Y readout
+   COLOUR and TYPE: abyss navy #050a14, cool glass panels, ore-glow tier colours with diamond cyan lead; Sora + Inter
+   LAYOUT: one centred column, quiet header, readout, card; gauge rides the right edge */
+:root{color-scheme:dark;--bg:#050a14;--ink:#e8eef8;--mute:#7c89a3;--line:rgba(160,190,255,.10);--glass:rgba(140,170,230,.05);--acc:#5ee6dc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#0d1d3a 0,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.dust{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.dust i{position:absolute;width:3px;height:3px;border-radius:50%;background:#9fd8ff;opacity:.0;animation:float 14s linear infinite}
+@keyframes float{0%{transform:translateY(0);opacity:0}15%{opacity:.35}85%{opacity:.2}100%{transform:translateY(-60vh);opacity:0}}
+.wrap{max-width:720px;margin:0 auto;padding:20px max(4vw,16px) 48px;position:relative}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font:600 22px/1 Sora,sans-serif;letter-spacing:.02em}
+.brand span{color:var(--acc)}
+.seg{display:flex;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{background:none;border:0;color:var(--mute);font:500 14px Inter,sans-serif;padding:8px 16px;border-radius:999px;min-height:40px;cursor:pointer}
+.seg button.on{background:rgba(94,230,220,.12);color:var(--ink)}
+.diffs{display:flex;justify-content:center;margin-top:14px}.diffs .seg button{padding:8px 14px}.diffs .seg button.on.s{background:rgba(196,155,255,.18)}
+.hero{text-align:center;padding:clamp(28px,6vw,56px) 0 clamp(20px,4vw,32px)}
+.hero p{margin:0;color:var(--mute);font-size:15px}
+.y{font:300 clamp(64px,16vw,112px)/1 Sora,sans-serif;letter-spacing:-.03em;margin:6px 0;text-shadow:0 0 40px rgba(94,230,220,.25);font-variant-numeric:tabular-nums}
+.y small{font-size:.3em;color:var(--mute);letter-spacing:0;margin-right:.3em;font-weight:600}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:clamp(14px,3vw,24px)}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,32px);backdrop-filter:blur(6px)}
+.meta{display:flex;justify-content:space-between;gap:10px;color:var(--mute);font-size:14px}
+.meta b{color:var(--ink);font-weight:600}
+.dots{display:flex;gap:6px;align-items:center}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.cur{background:var(--ink)}
+.q{font:600 clamp(24px,4.6vw,34px)/1.15 Sora,sans-serif;margin:18px 0 20px;text-wrap:balance;letter-spacing:-.01em}
+.timer{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:20px}
+.timer i{display:block;height:100%;width:100%;background:var(--acc);border-radius:4px;transition:width .25s linear,background .3s}
+.timer.low i{background:#ff6b6b}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 220px;font:500 17px Inter,sans-serif;padding:12px 18px;min-height:52px;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:14px;outline:0;transition:border-color .2s}
+input:focus{border-color:rgba(94,230,220,.6)}
+input::placeholder{color:#4f5b73}
+.btn{font:600 15px Inter,sans-serif;border-radius:14px;min-height:52px;padding:0 22px;cursor:pointer;border:1px solid var(--line);background:var(--glass);color:var(--ink)}
+.btn.pri{background:var(--acc);color:#04201e;border-color:transparent}
+.btn:hover{filter:brightness(1.12)}.btn:disabled{opacity:.4;cursor:default;filter:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;min-height:0}.sugg button{font:500 14px Inter,sans-serif;color:var(--ink);background:rgba(94,230,220,.08);border:1px solid rgba(94,230,220,.28);border-radius:999px;padding:0 14px;min-height:38px;cursor:pointer}.sugg button:hover{background:rgba(94,230,220,.18)}.sugg mark{background:none;color:var(--acc);font-weight:600}
+.msg{min-height:24px;margin:12px 0 0;color:var(--mute);font-size:14px}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.reveal{margin-top:22px;padding-top:20px;border-top:1px solid var(--line);text-align:center}
+.tname{font:600 13px Inter,sans-serif;letter-spacing:.02em;display:inline-block;padding:5px 12px;border-radius:999px;border:1px solid currentColor;margin-bottom:10px}
+.word{font:600 clamp(26px,5vw,34px)/1.1 Sora,sans-serif;margin:0}
+.plus{font:300 18px Sora,sans-serif;color:var(--mute);margin:4px 0 16px}
+.ans{font-size:14px;color:var(--mute);margin:6px 0 0}.ans b{color:var(--ink);font-weight:500}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;margin:20px 0 24px;font-size:14px;color:var(--mute)}
+.legend div{display:flex;gap:10px;align-items:center}
+.orb{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 10px currentColor;background:currentColor}
+.legend b{color:var(--ink);font-weight:500;margin-left:auto;font-variant-numeric:tabular-nums}
+.rows{list-style:none;padding:0;margin:8px 0 20px}
+.rows li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.rows small{display:block;color:var(--mute);font-size:13px}
+.pts{font:600 16px Sora,sans-serif;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.total{text-align:center;margin:8px 0 6px}.total b{font:300 clamp(48px,10vw,72px)/1 Sora,sans-serif;display:block}
+.total span{color:var(--mute);font-size:15px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.note{color:var(--mute);font-size:13px;margin:16px 0 0;text-align:center}
+.hr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acct{background:var(--glass);border:1px solid var(--line);color:var(--ink);border-radius:999px;font:500 14px Inter,sans-serif;padding:0 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.acct:hover{border-color:rgba(94,230,220,.5)}
+.sheet{position:fixed;inset:0;background:rgba(2,5,12,.74);display:flex;align-items:flex-start;justify-content:center;padding:max(16px,5vh) 12px;overflow:auto;z-index:10}
+.sheet[hidden]{display:none}
+.sheetc{width:min(560px,100%);background:#0b1426}
+.h3{font:600 18px Sora,sans-serif;margin:22px 0 4px}
+.xpbar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:8px 0 6px}.xpbar i{display:block;height:100%;background:var(--acc)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0 4px}
+.sgrid div{border:1px solid var(--line);border-radius:14px;padding:10px 12px}.sgrid b{display:block;font:600 22px Sora,sans-serif;font-variant-numeric:tabular-nums}.sgrid span{color:var(--mute);font-size:13px}
+.games{display:flex;justify-content:center;margin-top:16px}
+body.g-cr .cl{display:none!important}body:not(.g-cr) .cr{display:none!important}
+.crtop{display:flex;justify-content:center;margin-top:14px}
+.crwrap{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,22px);margin:18px 0 4px;flex-wrap:wrap}
+.cgrid{display:grid;grid-template-columns:repeat(3,clamp(56px,17vw,76px));gap:6px;padding:10px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:16px}
+.cell{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:rgba(140,170,230,.06);display:grid;place-items:center;cursor:pointer;padding:0;min-height:0}
+.cell svg{width:72%;height:72%}
+.cell.g{background:rgba(70,200,130,.38);border-color:#5ee6a0}.cell.o{background:rgba(246,166,60,.38);border-color:#f6a63c}.cell.x{background:rgba(124,137,163,.2)}
+.arrow{font:300 34px Sora,sans-serif;color:var(--mute)}
+.out{width:clamp(76px,22vw,96px);aspect-ratio:1;border-radius:16px;border:1px dashed rgba(94,230,220,.5);display:grid;place-items:center;text-align:center;font:600 13px/1.25 Inter,sans-serif;padding:6px;color:var(--acc)}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;margin-top:16px}
+.inv button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font:500 11px/1.2 Inter,sans-serif;cursor:pointer;min-height:68px;text-align:center}
+.inv svg{width:30px;height:30px}
+.inv button.sel{border-color:var(--acc);background:rgba(94,230,220,.16)}
+.inv button.ix{background:#161c28;border-color:#232b3b;color:#5b6680}.inv button.ix svg{opacity:.35;filter:grayscale(1)}
+.inv button.ig{border-color:#5ee6a0;box-shadow:inset 0 -3px 0 #2e9e6a}.inv button.io{border-color:#f6a63c;box-shadow:inset 0 -3px 0 #c9822b}
+.inv button.ix.sel,.inv button.ig.sel,.inv button.io.sel{border-color:var(--acc)}
+.hist{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;justify-content:center}
+.gb{display:flex;flex-direction:column;align-items:center;gap:5px}.gb small{color:var(--mute);font-size:12px;max-width:124px;text-align:center}
+.mini{display:grid;grid-template-columns:repeat(3,32px);gap:3px;padding:5px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px}.mini i{width:32px;height:32px;border-radius:6px;background:rgba(140,170,230,.06);display:grid;place-items:center}.mini i svg{width:24px;height:24px}.mini i.g{background:#2e9e6a}.mini i.o{background:#c9822b}.mini i.x{background:#2a3349}
+.dist div{display:grid;grid-template-columns:1.2em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;margin:4px 0}.dist span{display:block;background:var(--acc);color:#04201e;font-weight:600;padding:1px 6px;border-radius:4px;text-align:right}
+.rk{display:inline-block;vertical-align:middle;padding:2px 10px;border-radius:999px;font:700 11px/1.5 Inter,sans-serif;letter-spacing:.02em;margin-left:4px;white-space:nowrap}
+.rk-dirt{background:linear-gradient(135deg,#9a6a42,#5e3c22);color:#f6e7d6}
+.rk-stone{background:linear-gradient(135deg,#b4b9bf,#6d7278);color:#10141a}
+.rk-iron{background:linear-gradient(135deg,#ffffff,#c3cad3 55%,#8f98a3);color:#10141a}
+.rk-gold,.rk-dia,.rk-neth,.rk-bed{background-size:220% 100%;animation:rkshine 3.5s linear infinite}
+.rk-gold{background-image:linear-gradient(110deg,#c98a16,#ffe9a0 40%,#f6b93b 60%,#c98a16);color:#2a1a00;box-shadow:0 0 10px rgba(246,190,70,.65)}
+.rk-dia{background-image:linear-gradient(110deg,#1fa3c7,#c8fffa 40%,#3fd6cc 60%,#1fa3c7);color:#022a2c;box-shadow:0 0 12px rgba(94,230,220,.75)}
+.rk-neth{background-image:linear-gradient(110deg,#2b2226,#7d6470 40%,#4a3b42 60%,#2b2226);color:#f6eaf0;box-shadow:0 0 12px rgba(196,155,255,.6),inset 0 0 0 1px rgba(255,255,255,.15)}
+.rk-bed{background-image:linear-gradient(110deg,#0d0d0f,#6b6b72 30%,#1a1a1d 50%,#9a9aa3 70%,#0d0d0f);color:#fff;box-shadow:0 0 14px rgba(255,255,255,.45),0 0 26px rgba(196,155,255,.45),0 0 38px rgba(94,230,220,.3)}
+@keyframes rkshine{to{background-position:-220% 0}}
+.ranks{list-style:none;padding:0;margin:16px 0 0}.ranks li{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.ranks li.me{color:var(--acc)}.ranks small{display:block;color:var(--mute);font-size:13px}.rk.big{font-size:14px;padding:7px 14px;text-align:center;margin:0}
+@media(prefers-reduced-motion:reduce){.rk{animation:none!important}}
+.lb{list-style:none;padding:0;margin:8px 0 0}.lb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}.lb li.me{color:var(--acc)}.lb small{color:var(--mute)}
+.gauge{position:relative;border-radius:999px;overflow:visible;min-height:420px}
+.gauge .bar{position:absolute;inset:0 10px;border-radius:999px;background:linear-gradient(#6cc04a 0 3%,#8a6142 3% 9%,#6f7782 9% 48%,#3a3f52 48% 95%,#15161b 95%);opacity:.55}
+.gauge .fill{position:absolute;left:10px;right:10px;top:0;border-radius:999px;background:linear-gradient(rgba(94,230,220,0),rgba(94,230,220,.5));transition:height 1s cubic-bezier(.3,1,.4,1)}
+.gauge .pin{position:absolute;left:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(94,230,220,.2),0 0 24px var(--acc);transition:top 1s cubic-bezier(.3,1,.4,1)}
+.gauge .lab{position:absolute;right:calc(100% + 4px);font-size:11px;color:#4f5b73;white-space:nowrap;transform:translateY(-50%)}
+@media(max-width:600px){.stage{grid-template-columns:minmax(0,1fr) 20px}.gauge .bar,.gauge .fill{inset-inline:6px}.gauge .lab{display:none}.seg button{padding:8px 12px}}
+@media(prefers-reduced-motion:reduce){.dust{display:none}.gauge .fill,.gauge .pin,.timer i{transition:none}.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="dust" id="dust" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="../" style="color:inherit;text-decoration:none" title="Back to MC Combat Tiers">mcct <span>minis</span></a>
+    <div class="hr"><button class="acct" id="acct" type="button">Profile</button><button class="acct" id="info" type="button">Ranks</button><div class="seg cl"><button id="mDaily" class="on" type="button">Daily dig</button><button id="mEndless" type="button">Endless</button></div></div>
+    <div class="sheet" id="sheet" hidden><section class="card sheetc" id="sheetc" aria-live="polite"></section></div>
+  </header>
+  <div class="games"><div class="seg" id="games"><button type="button" data-g="cl" class="on">Craftillion</button><button type="button" data-g="cr">Craftle</button></div></div>
+  <div class="diffs cl"><div class="seg" id="diffs"><button type="button" data-d="e">Easy</button><button type="button" data-d="m" class="on">Medium</button><button type="button" data-d="h">Hard</button><button type="button" data-d="s" class="s">Streamer</button></div></div>
+  <section class="hero cl" aria-live="polite">
+    <p>one in a craftillion.</p>
+    <div class="y" id="yv"><small>Y</small>64</div>
+    <p id="status">descending…</p>
+  </section>
+  <div class="stage cl">
+    <section class="card" id="game" aria-live="polite"></section>
+    <div class="gauge" aria-hidden="true"><div class="bar"></div><div class="fill" id="fill"></div><div class="pin" id="pin"></div>
+      <span class="lab" style="top:2%">surface</span><span class="lab" style="top:48%">Y 0</span><span class="lab" style="top:97%">bedrock</span></div>
+  </div>
+  <section class="cr" id="craftle"><div class="crtop"><div class="seg" id="crmode"><button type="button" data-m="daily" class="on">Daily</button><button type="button" data-m="free">Unlimited</button></div></div>
+    <section class="hero" aria-live="polite"><p>craftle. guess the recipe.</p><div class="y" id="crleft"><small>guesses</small>8</div><p id="crstatus">craft the secret item.</p></section>
+    <section class="card" id="crcard" aria-live="polite"></section></section>
+</div>
+<script>
+{
+const TIERS=[
+ {n:'Dirt',p:10,c:'#b08566'},{n:'Cobblestone',p:20,c:'#9aa6b4'},{n:'Iron',p:35,c:'#eadfd2'},
+ {n:'Gold',p:50,c:'#f6c65b'},{n:'Diamond',p:75,c:'#5ee6dc'},{n:'One in a craftillion',p:100,c:'#c49bff'}];
+const CUT=[.2,.38,.56,.72,.87];
+// Answers ordered from most to least often named (estimated). "a|b" = aliases.
+const P=[
+{k:'e',q:'Name a hostile mob',a:['zombie','creeper','skeleton','spider','enderman','witch','slime','ghast','blaze','phantom','drowned','wither skeleton','cave spider','husk','pillager','magma cube','stray','ender dragon|dragon','wither','guardian','silverfish','vindicator','evoker','ravager','warden','piglin brute','hoglin','shulker','vex','zombie villager','elder guardian','endermite','zoglin','breeze','bogged','creaking','illusioner','zombified piglin|zombie pigman','parched','zombie nautilus']},
+{k:'e',q:'Name a biome',a:['plains','desert','forest','jungle','ocean','taiga','savanna','swamp','badlands|mesa','snowy plains|tundra|snow biome','mushroom fields|mushroom island','birch forest','dark forest|roofed forest','cherry grove','nether wastes|nether','the end|end','beach','river','windswept hills|extreme hills|mountains','deep dark','lush caves','ice spikes','mangrove swamp','flower forest','meadow','dripstone caves','frozen ocean','deep ocean','warm ocean','crimson forest','warped forest','soul sand valley','basalt deltas','snowy taiga','bamboo jungle','sunflower plains','pale garden','jagged peaks','frozen peaks','stony peaks','grove','snowy slopes','old growth spruce taiga|mega spruce taiga','old growth pine taiga|mega taiga','old growth birch forest','eroded badlands','wooded badlands','savanna plateau','windswept savanna','windswept gravelly hills','windswept forest','sparse jungle','stony shore','snowy beach','frozen river','lukewarm ocean','cold ocean','deep frozen ocean','deep lukewarm ocean','deep cold ocean','end highlands','end midlands','end barrens','small end islands']},
+{k:'e',q:'Name an enchantment',a:['sharpness','protection','efficiency','unbreaking','mending','fortune','silk touch','fire aspect','looting','power','infinity','feather falling','knockback','smite','thorns','respiration','depth strider','flame','punch','aqua affinity','frost walker','bane of arthropods','blast protection','fire protection','loyalty','riptide','channeling','sweeping edge|sweeping','projectile protection','multishot','piercing','quick charge','impaling','soul speed','curse of vanishing','curse of binding','luck of the sea','lure','swift sneak','density','breach','wind burst']},
+{k:'e',q:'Name a passive or neutral mob',a:['cow','pig','sheep','chicken','villager','horse','wolf|dog','cat','rabbit|bunny','squid','bat','parrot','fox','iron golem','bee','llama','turtle','donkey','axolotl','panda','dolphin','polar bear','mooshroom|mushroom cow','frog','goat','ocelot','mule','snow golem|snowman','glow squid','cod','salmon','camel','allay','sniffer','armadillo','strider','pufferfish','tropical fish','wandering trader','trader llama','tadpole','skeleton horse','zombie horse','piglin','nautilus','happy ghast','copper golem','camel husk']},
+{k:'e',q:'Name a potion effect',a:['speed|swiftness','strength','regeneration','poison','invisibility','night vision','fire resistance','slowness','instant health|healing','water breathing','jump boost|leaping','weakness','instant damage|harming','haste','resistance','absorption','levitation','slow falling','wither','blindness','nausea','mining fatigue','glowing','hunger','saturation','bad omen','luck','turtle master','darkness','health boost','dolphins grace','conduit power','hero of the village','bad luck|unluck','trial omen','raid omen','wind charged','weaving','oozing','infested']},
+{k:'e',q:'Name a naturally generated structure',a:['village','stronghold','nether fortress|fortress','desert temple|desert pyramid','jungle temple|jungle pyramid','end city','ocean monument|monument','woodland mansion|mansion','mineshaft|abandoned mineshaft','shipwreck','dungeon|monster room','pillager outpost|outpost','igloo','ruined portal','bastion remnant|bastion','ancient city','witch hut|swamp hut','ocean ruins','buried treasure','trial chambers|trial chamber','trail ruins','desert well|well','fossil','amethyst geode|geode','nether fossil','end gateway']},
+{k:'e',q:'Name a food you can eat',a:['bread','steak|cooked beef','apple','golden apple','carrot','cooked porkchop|porkchop','cooked chicken','baked potato','potato','cookie','cake','golden carrot','melon slice|melon','pumpkin pie','mushroom stew|mushroom soup','rotten flesh','raw beef|beef','sweet berries','cooked mutton','enchanted golden apple|notch apple','beetroot','cooked salmon','cooked cod','glow berries','honey bottle|honey','dried kelp','rabbit stew','beetroot soup','cooked rabbit','raw chicken','spider eye','chorus fruit','pufferfish','suspicious stew','raw porkchop','raw mutton|mutton','raw cod|cod','raw salmon|salmon','raw rabbit','tropical fish','poisonous potato']},
+{k:'e',q:'Name a villager profession',a:['farmer','librarian','blacksmith','butcher','fisherman','cleric','armorer|armourer','toolsmith','weaponsmith','cartographer','shepherd','fletcher','mason|stone mason','leatherworker','nitwit','unemployed']},
+{k:'e',q:'Name a redstone component',a:['redstone dust|redstone|redstone wire','lever','button','redstone torch','repeater','piston','comparator','sticky piston','observer','pressure plate','hopper','dispenser','dropper','redstone lamp','tnt','note block','daylight detector|daylight sensor','tripwire hook|tripwire','redstone block','powered rail','target block|target','detector rail','trapped chest','activator rail','sculk sensor','lectern','crafter','calibrated sculk sensor','lightning rod','copper bulb','jukebox','bell']},
+{k:'e',q:'Name a block found in the Nether',a:['netherrack','soul sand','glowstone','nether quartz ore|quartz ore','magma block','nether bricks|nether brick','ancient debris','basalt','blackstone','crimson nylium','warped nylium','soul soil','nether gold ore','crimson stem','warped stem','shroomlight','nether wart block','warped wart block','gilded blackstone','crying obsidian','polished blackstone bricks','chiseled nether bricks','crimson fungus','warped fungus','weeping vines','twisting vines','crimson roots','warped roots','soul fire','respawn anchor','lodestone']},
+{k:'e',q:'Name something crafted with iron ingots',a:['iron sword','iron pickaxe','iron armor|iron chestplate','bucket','iron block|block of iron','iron axe','iron helmet','iron boots','iron leggings','shears','iron door','anvil','iron shovel','hopper','minecart','rail|rails','iron bars','compass','cauldron','iron hoe','flint and steel','iron trapdoor','shield','piston','crossbow','chain','blast furnace','smithing table','tripwire hook','lantern','iron nugget','stonecutter','heavy weighted pressure plate','soul lantern','iron spear']},
+{k:'e',q:'Name a type of wood',a:['oak','birch','spruce','dark oak','jungle','acacia','cherry','mangrove','crimson','warped','bamboo','pale oak']},
+{k:'e',q:'Name an ore',a:['diamond ore|diamond','iron ore|iron','coal ore|coal','gold ore|gold','redstone ore|redstone','emerald ore|emerald','lapis lazuli ore|lapis|lapis ore|lapis lazuli','copper ore|copper','nether quartz ore|quartz|quartz ore','ancient debris','nether gold ore','deepslate diamond ore','deepslate iron ore','deepslate gold ore','deepslate coal ore','deepslate redstone ore','deepslate lapis ore','deepslate copper ore','deepslate emerald ore']},
+{k:'e',q:'Name a dye color',a:['red','blue','green','black','white','yellow','purple','pink','orange','lime','light blue','cyan','gray|grey','brown','magenta','light gray|light grey|silver']},
+{k:'e',q:'Name a mob that spawns in the Nether',a:['ghast','blaze','piglin','zombified piglin|zombie pigman','magma cube','wither skeleton','hoglin','strider','enderman','piglin brute','skeleton']},
+{k:'m',q:'Name a block affected by gravity',a:['sand','gravel','anvil','red sand','concrete powder','scaffolding','dragon egg','pointed dripstone|dripstone','suspicious sand','suspicious gravel','chipped anvil','damaged anvil']},
+{k:'e',q:'Name a mob that can fly',a:['phantom','ghast','bat','ender dragon|dragon','bee','parrot','blaze','wither','allay','vex','happy ghast','ghastling']},
+{k:'m',q:'Name an ingredient used in brewing',a:['nether wart','blaze powder','redstone|redstone dust','glowstone dust|glowstone','gunpowder','spider eye','fermented spider eye','sugar','magma cream','ghast tear','glistering melon slice|glistering melon','golden carrot','rabbits foot|rabbit foot','pufferfish','phantom membrane','dragons breath','turtle shell|turtle helmet','breeze rod','slime block','cobweb','stone']},
+{k:'m',q:'Name a mob immune to fire and lava',a:['blaze','ghast','magma cube','wither skeleton','strider','zombified piglin|zombie pigman','ender dragon|dragon','wither']},
+{k:'h',q:'Name an armor trim pattern',a:['silence','sentry','coast','dune','wild','vex','ward','eye','snout','rib','spire','tide','wayfinder','raiser','shaper','host','flow','bolt']},
+{k:'h',q:'Name a music disc',a:['cat','pigstep','13','otherside','blocks','chirp','mall','far','stal','wait','strad','ward','mellohi','11','relic','5','creator','precipice','creator music box','tears','lava chicken']},
+{k:'h',q:'Name a pottery sherd',a:['skull','heart','archer','prize','arms up','miner','angler','explorer','friend','heartbreak','howl','danger','burn','brewer','shelter','snort','plenty','sheaf','mourner','blade','flow','guster','scrape']},
+{k:'e',q:'Name a flower',a:['poppy|rose','dandelion','sunflower','blue orchid','allium','red tulip|tulip','oxeye daisy|daisy','cornflower','lily of the valley','azure bluet','orange tulip','pink tulip','white tulip','lilac','rose bush','peony','wither rose','torchflower','pitcher plant','pink petals','spore blossom','open eyeblossom|eyeblossom','closed eyeblossom','cactus flower','wildflowers']},
+{k:'e',q:'Name a block that gives off light',a:['torch','glowstone','lava','jack o lantern|jack olantern|jackolantern','lantern','sea lantern','redstone lamp','campfire','beacon','shroomlight','end rod','fire','redstone torch','soul torch','magma block','sea pickle','glow lichen','candle','soul lantern','froglight|ochre froglight|pearlescent froglight|verdant froglight','crying obsidian','conduit','glow berries|cave vines','respawn anchor','amethyst cluster','enchanting table','ender chest','copper bulb','brewing stand','sculk catalyst','dragon egg','brown mushroom','copper torch']},
+{k:'e',q:'Name a mob you can tame',a:['wolf|dog','cat','horse','parrot','donkey','llama','mule','skeleton horse','trader llama','fox','ocelot','nautilus','zombie horse','zombie nautilus','camel husk','happy ghast','allay','axolotl']},
+{k:'m',q:'Name a block crafted from 9 of one item',a:['iron block|block of iron','diamond block|block of diamond','gold block|block of gold','emerald block|block of emerald','redstone block|block of redstone','coal block|block of coal','lapis block|block of lapis lazuli|lapis lazuli block','hay bale|hay block','slime block','netherite block|block of netherite','copper block|block of copper','bone block','dried kelp block','melon','raw iron block|block of raw iron','raw gold block|block of raw gold','raw copper block|block of raw copper','resin block|block of resin']},
+{k:'m',q:'Name a mob added since Village & Pillage (1.14)',a:['warden','axolotl','bee','fox','goat','frog','allay','piglin','sniffer','camel','panda','pillager','armadillo','breeze','ravager','strider','hoglin','glow squid','wandering trader','creaking','bogged','tadpole','zoglin','piglin brute','copper golem','happy ghast','ghastling','nautilus','zombie nautilus','camel husk','parched','zombie horse']},
+{k:'e',q:'Name a tool or weapon',a:['sword','pickaxe','axe','bow','shovel','hoe','crossbow','trident','shears','fishing rod','flint and steel','shield','mace','brush','spyglass','compass','clock','lead','spear','carrot on a stick','warped fungus on a stick','copper sword','copper pickaxe','netherite sword','wind charge','fire charge','tnt']},
+{k:'e',q:'Name a mob that lives in water',a:['squid','dolphin','cod','salmon','pufferfish','tropical fish','drowned','guardian','turtle','axolotl','elder guardian','glow squid','frog','tadpole','nautilus','zombie nautilus']},
+{k:'h',q:'Name an item piglins give you when bartering',a:['ender pearl','obsidian','potion of fire resistance|fire resistance potion|fire resistance','string','nether quartz|quartz','iron nugget','gravel','soul sand','crying obsidian','fire charge','leather','enchanted book|soul speed book','iron boots|soul speed boots','spectral arrow','nether brick','blackstone','water bottle','splash potion of fire resistance']},
+{k:'h',q:'Name a chat command',a:['give','tp|teleport','gamemode','kill','time','weather','summon','effect','enchant','fill','setblock','locate','clone','execute','xp|experience','clear','difficulty','gamerule','spawnpoint','setworldspawn','tell|msg|w','say','seed','op','kick','ban','title','scoreboard','tag','particle','playsound','worldborder','spreadplayers','data','item','loot','attribute','bossbar','forceload','schedule','place','ride','damage','fillbiome','tick','random','return','trigger','team','recipe','advancement']},
+{k:'h',q:'Name a block that needs Silk Touch to collect',a:['glass','grass block|grass','ice','ender chest','bookshelf','mycelium','podzol','packed ice','blue ice','glowstone','diamond ore','sea lantern','glass pane','melon','stained glass','coral block','mushroom block','campfire','amethyst cluster','bee nest','turtle egg','sculk','sculk sensor','sculk catalyst','sculk shrieker','crimson nylium','warped nylium','emerald ore','lapis ore','redstone ore','coal ore','nether gold ore']},
+{k:'m',q:'Name something you can burn as furnace fuel',a:['coal','charcoal','lava bucket|lava','planks|wood planks|wood','log|wood log','stick','block of coal|coal block','blaze rod','bamboo','sapling','dried kelp block','wooden pickaxe|wooden tools','crafting table','chest','scaffolding','wool','carpet','ladder','boat','fence','bowl','wooden slab','bookshelf','barrel','note block','jukebox','banner','dead bush','azalea']},
+{k:'h',q:'Name a hostile mob that only spawns in certain biomes or structures',a:['husk','stray','drowned','witch','guardian','wither skeleton','blaze','shulker','elder guardian','evoker','vindicator','bogged','breeze','warden','piglin brute','creaking','slime','vex']},
+{k:'e',q:'Name a mob you can breed',a:['cow','pig','sheep','chicken','horse','wolf|dog','cat','rabbit','villager','llama','donkey','fox','turtle','bee','panda','axolotl','goat','frog','mooshroom','ocelot','camel','hoglin','strider','sniffer','armadillo','trader llama']},
+{k:'m',q:'Name a mob that attacks from range',a:['skeleton','ghast','blaze','pillager','witch','stray','drowned','shulker','wither','ender dragon|dragon','piglin','guardian','llama','snow golem|snowman','breeze','bogged','elder guardian','warden','evoker','trader llama']},
+{k:'m',q:'Name something crafted with copper ingots',a:['lightning rod','spyglass','copper block|block of copper','brush','cut copper','copper door','copper trapdoor','copper bulb','copper grate','copper sword','copper pickaxe','copper armor|copper chestplate','copper helmet','copper axe','copper chest','copper lantern','copper torch','copper bars','copper chain','copper nugget','copper shovel','copper hoe','copper boots','copper leggings','chiseled copper','copper spear','copper horse armor','copper golem','shelf']},
+{k:'e',q:'Name something crafted with gold',a:['golden apple','gold block|block of gold','golden sword','golden pickaxe','golden armor|golden chestplate','golden carrot','clock','golden axe','powered rail','golden helmet','golden boots','golden leggings','golden shovel','golden hoe','glistering melon slice|glistering melon','gold nugget','netherite ingot','light weighted pressure plate','golden spear']},
+{k:'e',q:'Name something crafted with diamonds',a:['diamond sword','diamond pickaxe','diamond armor|diamond chestplate','diamond block|block of diamond','diamond axe','enchanting table','diamond helmet','diamond boots','diamond leggings','diamond shovel','jukebox','diamond hoe','netherite upgrade|smithing template','diamond spear']},
+{k:'e',q:'Name something crafted with string',a:['bow','wool','fishing rod','crossbow','lead','tripwire hook','scaffolding','candle','loom','bundle']},
+{k:'m',q:'Name something crafted with redstone dust',a:['redstone torch','repeater','piston','comparator','clock','compass','dispenser','observer','redstone lamp','dropper','note block','redstone block|block of redstone','powered rail','detector rail','activator rail','target block|target','crafter']},
+{k:'m',q:'Name a mob that drops leather',a:['cow','horse','mooshroom','llama','donkey','mule','hoglin','trader llama']},
+{k:'e',q:'Name a type of minecart',a:['minecart','chest minecart|minecart with chest','hopper minecart|minecart with hopper','tnt minecart|minecart with tnt','furnace minecart|minecart with furnace','command block minecart']},
+{k:'m',q:'Name a block found in the End',a:['end stone','obsidian','purpur block|purpur','chorus plant','end rod','chorus flower','end portal frame','dragon egg','end stone bricks','bedrock','purpur pillar','end gateway','end portal','dragon head','purpur stairs','purpur slab','end stone brick wall','end stone brick stairs','end stone brick slab','shulker box','ender chest','chorus fruit','dragon wall head','magenta stained glass|stained glass','ladder','brewing stand','item frame']},
+{k:'h',q:'Name a block found in an ancient city',a:['sculk','sculk shrieker','sculk sensor','reinforced deepslate','deepslate bricks','sculk catalyst','deepslate tiles','soul lantern','soul fire','candle','chest','gray wool|wool','polished basalt','dark oak planks|dark oak','soul sand','polished deepslate','sculk vein','skeleton skull|skull','cracked deepslate bricks','cracked deepslate tiles','redstone block|block of redstone|redstone|redstone dust','chiseled deepslate','cobbled deepslate','deepslate','dark oak fence','dark oak log','ladder','light blue carpet|carpet','smooth basalt','torch','deepslate brick stairs','deepslate brick slab','deepslate brick wall','deepslate tile stairs','deepslate tile slab','polished deepslate stairs','polished deepslate slab','polished deepslate wall','cobbled deepslate wall','cobbled deepslate slab','ice','snow','packed ice','light blue wool','cyan wool','blue wool']},
+{k:'h',q:'Name loot from an ancient city chest',a:['swift sneak|swift sneak book','echo shard','enchanted golden apple','disc fragment','otherside|music disc otherside','diamond leggings','diamond hoe','enchanted book','sculk catalyst','sculk sensor','silence trim|silence armor trim','ward trim|ward armor trim','13|music disc 13','candle','lead','saddle','name tag','amethyst shard','bottle o enchanting|experience bottle','glow berries','potion of regeneration','compass','snowball','bone','book','coal','cat|music disc cat','baked potato','packed ice','golden carrot','suspicious stew','mending book|mending','iron leggings']},
+{k:'h',q:'Name a block that can be waxed',a:['copper block|block of copper','cut copper','copper door','copper trapdoor','copper bulb','copper grate','copper stairs|cut copper stairs','copper slab|cut copper slab','sign','chiseled copper','hanging sign','copper chest','copper lantern','lightning rod','copper bars','copper chain','copper golem statue']},
+{k:'m',q:'Name a neutral mob',a:['enderman','wolf','iron golem','bee','zombified piglin|zombie pigman','polar bear','piglin','llama','spider','panda','dolphin','goat','cave spider','trader llama']},
+{k:'m',q:'Name a mob that wolves attack',a:['skeleton','sheep','rabbit','fox','stray','wither skeleton','baby turtle|turtle','bogged']},
+{k:'m',q:'Name a villager workstation',a:['composter','lectern','smithing table','blast furnace','brewing stand','cartography table','fletching table','barrel','smoker','loom','stonecutter','grindstone','cauldron']},
+{k:'m',q:'Name a type of arrow',a:['arrow','tipped arrow','spectral arrow','arrow of poison|poison arrow','arrow of harming|harming arrow','arrow of slowness|slowness arrow','arrow of weakness','arrow of healing','arrow of swiftness','arrow of invisibility','arrow of slow falling','arrow of the turtle master','arrow of levitation']},
+{k:'m',q:'Name something you can throw or shoot',a:['arrow','snowball','egg','ender pearl','trident','splash potion','fire charge','firework rocket','wind charge','eye of ender','lingering potion','bottle o enchanting|experience bottle','spectral arrow','fishing bobber','tipped arrow']},
+{k:'m',q:'Name a mob head you can collect',a:['zombie head','creeper head','skeleton skull','wither skeleton skull','dragon head','player head','piglin head']},
+{k:'h',q:'Name a cat variant',a:['tabby','black','tuxedo','siamese','calico','ginger|red','persian','white','british shorthair','ragdoll','jellie','all black']},
+{k:'h',q:'Name a wolf variant',a:['pale','woods','ashen','black','chestnut','rusty','spotted','striped','snowy']},
+{k:'m',q:'Name an axolotl color',a:['pink|leucistic|lucy','brown|wild','gold','cyan','blue']},
+{k:'m',q:'Name a parrot color',a:['red','blue','green','cyan|yellow blue','gray|grey']},
+{k:'h',q:'Name a rabbit variant',a:['brown','white','black','killer bunny|killer rabbit','gold','salt and pepper','black and white','toast']},
+{k:'e',q:'Name a block that comes in 16 colors',a:['wool','concrete','glass|stained glass','terracotta|stained terracotta','bed','carpet','concrete powder','glazed terracotta','banner','shulker box','candle','glass pane|stained glass pane','bundle','harness']},
+{k:'m',q:'Name a type of coral',a:['brain','tube','fire','bubble','horn','dead coral']},
+{k:'m',q:'Name a block found in the ocean',a:['sand','seagrass','kelp','coral','gravel','prismarine','sea pickle','sea lantern','sponge|wet sponge','clay','magma block','tall seagrass','coral fan','coral block','dark prismarine','prismarine bricks']},
+{k:'m',q:'Name a block found in an ocean monument',a:['prismarine','prismarine bricks','sea lantern','dark prismarine','wet sponge|sponge','gold block|block of gold','water','prismarine stairs','prismarine slab','dark prismarine stairs','dark prismarine slab']},
+{k:'e',q:'Name a block found in a village',a:['oak planks|planks','cobblestone','hay bale','bell','bed','door','crafting table','furnace','composter','farmland','wheat','glass pane','torch','dirt path|path','lectern','chest','lantern','campfire','sandstone','terracotta','spruce planks','smooth stone','stripped log','flower pot','hay block','white wool','glass','grass path','acacia planks','oak log','spruce log','birch planks','jungle planks','dark oak planks','cobblestone stairs','oak stairs','fence','oak fence','ladder','water','barrel','smoker','blast furnace','grindstone','cartography table','fletching table','loom','stonecutter','smithing table','brewing stand','cauldron','anvil','carpet','bookshelf','flowers','pumpkin','melon','carrots','potatoes','beetroots','sandstone stairs','red terracotta','packed ice','snow','blue ice']},
+{k:'e',q:'Name a crop you can farm',a:['wheat','carrot','potato','sugar cane','pumpkin','melon','beetroot','cactus','bamboo','nether wart','sweet berries','cocoa beans|cocoa','kelp','mushroom','chorus fruit','glow berries','torchflower','pitcher plant']},
+{k:'m',q:'Name a mob drop used in crafting',a:['string','gunpowder','bone','leather','feather','ender pearl','slime ball|slimeball','blaze rod','spider eye','ink sac','ghast tear','phantom membrane','rabbit hide','shulker shell','prismarine shard','magma cream','prismarine crystals','glow ink sac','breeze rod','armadillo scute','turtle scute','nether star','nautilus shell','egg']},
+{k:'m',q:'Name loot from a desert temple',a:['diamond','gold ingot','emerald','iron ingot','bone','rotten flesh','enchanted book','golden apple','enchanted golden apple','saddle','gunpowder','sand','string','spider eye','iron horse armor','golden horse armor','diamond horse armor','dune trim|dune armor trim','golden carrot','bone meal|bonemeal']},
+{k:'m',q:'Name something you can fish up',a:['cod|raw cod|fish','salmon','pufferfish','tropical fish','enchanted book','name tag','saddle','bow','nautilus shell','lily pad','fishing rod','leather boots','bowl','stick','string','bone','rotten flesh','ink sac','leather','tripwire hook','water bottle','bamboo','enchanted fishing rod','bucket of fish']},
+{k:'h',q:'Name a block a silverfish can hide in',a:['stone','cobblestone','stone bricks','mossy stone bricks','cracked stone bricks','chiseled stone bricks','deepslate']},
+{k:'m',q:'Name a block you cannot break in survival',a:['bedrock','barrier','end portal frame','command block','reinforced deepslate','end portal','nether portal','structure block','end gateway','jigsaw','light block','moving piston']},
+{k:'e',q:'Name a game mode',a:['survival','creative','hardcore','adventure','spectator']},
+{k:'m',q:'Name a mob that shows up in raids',a:['pillager','ravager','vindicator','evoker','witch','vex']},
+{k:'m',q:'Name a block that drops XP when mined',a:['diamond ore','coal ore','redstone ore','lapis ore|lapis lazuli ore','emerald ore','nether quartz ore|quartz ore','spawner|monster spawner','nether gold ore','sculk','sculk catalyst','sculk sensor','sculk shrieker','deepslate diamond ore','calibrated sculk sensor']},
+{k:'h',q:'Name an advancement',a:['stone age','diamonds','we need to go deeper','acquire hardware','getting an upgrade','the end','free the end','monster hunter','adventuring time','isnt it iron pick','ice bucket challenge','suit up','cover me with diamonds','hot stuff','enchanter','eye spy','a terrible fortress','return to sender','the next generation','not today thank you','zombie doctor','local brewery','into fire','withering heights','bring home the beacon','beaconator','two by two','a balanced diet','serious dedication','sniper duel','how did we get here','the city at the end of the game','sky s the limit|skys the limit','remote getaway','hidden in the depths','hero of the village','voluntary exile','sticky situation','bee our guest','total beelocation','sound of music','sneak 100','it spreads','you need a mint','great view from up here']},
+{k:'m',q:'Name an item used to breed animals',a:['wheat','carrot','seeds|wheat seeds','potato','beetroot','golden apple','golden carrot','hay bale','bone','raw cod|fish','sweet berries','bamboo','seagrass','dandelion','flowers|flower','slime ball|slimeball','cactus','crimson fungus','warped fungus','torchflower seeds','spider eye','bucket of tropical fish','rotten flesh','raw salmon|salmon','raw beef|beef','melon seeds','pumpkin seeds','beetroot seeds']},
+{k:'m',q:'Name a treasure-only enchantment',a:['mending','frost walker','curse of binding','curse of vanishing','soul speed','swift sneak','wind burst']},
+{k:'m',q:'Name an enchantment for a bow or crossbow',a:['power','infinity','flame','punch','unbreaking','mending','multishot','piercing','quick charge','curse of vanishing']},
+{k:'m',q:'Name an enchantment for armor',a:['protection','unbreaking','mending','feather falling','thorns','fire protection','blast protection','respiration','projectile protection','depth strider','aqua affinity','frost walker','soul speed','swift sneak','curse of binding','curse of vanishing']},
+{k:'m',q:'Name an enchantment for a sword',a:['sharpness','fire aspect','looting','unbreaking','mending','knockback','smite','sweeping edge|sweeping','bane of arthropods','curse of vanishing']},
+{k:'m',q:'Name an enchantment for the mace',a:['density','breach','wind burst','unbreaking','mending','smite','fire aspect','bane of arthropods','curse of vanishing']},
+{k:'m',q:'Name a harmful status effect',a:['poison','wither','slowness','weakness','blindness','nausea','hunger','mining fatigue','instant damage|harming','darkness','levitation','bad omen','glowing','bad luck|unluck','infested','oozing','weaving','wind charged','trial omen','raid omen']},
+{k:'m',q:'Name a block for a beacon pyramid',a:['iron block|block of iron','diamond block|block of diamond','gold block|block of gold','emerald block|block of emerald','netherite block|block of netherite']},
+{k:'e',q:'Name an armor material',a:['diamond','iron','netherite','leather','gold','chainmail|chain','copper','turtle|turtle shell','netherite horse armor','nautilus armor']},
+{k:'e',q:'Name a Nether biome',a:['nether wastes','crimson forest','warped forest','soul sand valley','basalt deltas']},
+{k:'e',q:'Name a snowy or icy biome',a:['snowy plains|tundra','ice spikes','frozen ocean','snowy taiga','frozen river','snowy beach','snowy slopes','grove','frozen peaks','jagged peaks','deep frozen ocean']},
+{k:'e',q:'Name an ocean biome',a:['ocean','deep ocean','warm ocean','frozen ocean','cold ocean','lukewarm ocean','deep frozen ocean','deep cold ocean','deep lukewarm ocean']},
+{k:'m',q:'Name a biome where villages spawn',a:['plains','desert','savanna','taiga','snowy plains|tundra','meadow','sunflower plains']},
+{k:'m',q:'Name a block found in a nether fortress',a:['nether bricks|nether brick','nether brick fence','nether wart','soul sand','spawner|blaze spawner','nether brick stairs','chest','lava','nether brick slab','nether brick wall','nether bricks stairs','fire','glowstone','netherrack','magma block']},
+{k:'h',q:'Name loot from a bastion chest',a:['netherite scrap','ancient debris','netherite upgrade|smithing template','gold block|block of gold','gold ingot','gilded blackstone','enchanted golden apple','pigstep','snout trim|snout armor trim','crossbow','magma cream','golden carrot','lodestone','crying obsidian','spectral arrow','iron nugget','string','leather','arrow','diamond pickaxe','golden axe','obsidian','netherite ingot','chain','gold nugget','iron ingot','diamond','cooked porkchop','golden apple','golden boots','golden helmet','golden chestplate','golden leggings','golden sword','diamond sword','diamond shovel','diamond chestplate','diamond helmet','diamond boots','diamond leggings','netherite sword','netherite boots','netherite chestplate','netherite helmet','netherite leggings','blackstone','soul sand','magma block','bone block','nether wart','crimson fungus','warped fungus','respawn anchor']},
+{k:'h',q:'Name a block found in a bastion remnant',a:['blackstone','polished blackstone bricks','gilded blackstone','gold block|block of gold','basalt','lava','chain','magma block','chest','spawner|magma cube spawner','cracked polished blackstone bricks','chiseled polished blackstone','polished basalt','soul sand','lantern','quartz block|block of quartz','smooth quartz','netherrack','blackstone stairs','blackstone slab','blackstone wall','polished blackstone brick stairs','polished blackstone brick slab','polished blackstone','nether gold ore','crimson planks','soul fire','ancient debris']},
+{k:'h',q:'Name something made from blackstone',a:['polished blackstone','polished blackstone bricks','furnace','blackstone stairs','blackstone slab','blackstone wall','chiseled polished blackstone','polished blackstone button','polished blackstone pressure plate','brewing stand','stone cutter|stonecutter']},
+{k:'e',q:'Name a type of stone or rock',a:['stone','cobblestone','granite','diorite','andesite','deepslate','obsidian','sandstone','netherrack','basalt','blackstone','tuff','end stone','calcite','smooth stone','mossy cobblestone','dripstone block','red sandstone','prismarine','cobbled deepslate','bedrock','smooth basalt']},
+{k:'e',q:'Name something made from sand',a:['glass','sandstone','tnt','concrete powder','glass pane','cut sandstone','smooth sandstone','chiseled sandstone','stained glass','red sandstone']},
+{k:'m',q:'Name something crafted with gunpowder',a:['tnt','firework rocket|firework','fire charge','splash potion','firework star']},
+{k:'e',q:'Name something crafted with sticks',a:['torch','sword','pickaxe','ladder','fence','sign','bow','axe','shovel','arrow','fishing rod','lever','rail','hoe','item frame','painting','armor stand','banner','crossbow','campfire','redstone torch','tripwire hook','grindstone','fence gate','soul torch']},
+{k:'m',q:'Name something crafted with leather',a:['leather armor|leather chestplate','book','item frame','leather helmet|leather cap','leather boots','leather leggings|leather pants','bundle','leather horse armor','saddle']},
+{k:'m',q:'Name something crafted with books',a:['bookshelf','enchanting table','lectern','book and quill','chiseled bookshelf']},
+{k:'m',q:'Name something crafted with glass',a:['glass pane','glass bottle','beacon','stained glass','daylight detector','end crystal','tinted glass']},
+{k:'h',q:'Name something crafted with amethyst',a:['spyglass','amethyst block|block of amethyst','tinted glass','calibrated sculk sensor']},
+{k:'e',q:'Name something crafted with wheat',a:['bread','hay bale','cake','cookie']},
+{k:'m',q:'Name something made with honey or honeycomb',a:['honey block','beehive','candle','honeycomb block','sugar','waxed copper','honey bottle']},
+{k:'h',q:'Name a note block instrument',a:['piano|harp','bass','snare|snare drum','bass drum','bell|glockenspiel','flute','guitar','xylophone','chime','hat|click','cow bell','banjo','iron xylophone','didgeridoo','bit','pling']},
+{k:'h',q:'Name a goat horn sound',a:['ponder','sing','seek','feel','admire','call','yearn','dream']},
+{k:'h',q:'Name a painting',a:['wither','kebab','skull and roses','burning skull','pigscene','wanderer','creebet','aztec','alban','sunset','pool','sea','courbet','wasteland','graham','match','bust','stage','void','fighters','pointer','skeleton','donkey kong','earth','fire','water','wind','baroque','humble','meditative','prairie ride','unpacked','backyard','bouquet','cavebird','changing','cotan','endboss','fern','finding','lowmist','orb','owlemons','passage','pond','sunflowers','tides','aztec2','bomb','plant']},
+{k:'m',q:'Name something related to archaeology',a:['brush','suspicious sand','pottery sherd','suspicious gravel','decorated pot','sniffer egg','trail ruins','desert well','ocean ruins','desert temple|desert pyramid']},
+{k:'m',q:'Name a plant found in lush caves',a:['glow berries|cave vines','azalea','moss block|moss','spore blossom','big dripleaf','flowering azalea','small dripleaf','moss carpet','hanging roots','rooted dirt','glow lichen','clay']},
+{k:'e',q:'Name something mushroom-related',a:['red mushroom','brown mushroom','mushroom stew','mooshroom','mycelium','mushroom block','mushroom fields|mushroom island','suspicious stew','mushroom stem','crimson fungus','warped fungus','huge mushroom']},
+{k:'e',q:'Name something you can ride',a:['horse','boat','minecart','pig','donkey','strider','camel','llama','mule','skeleton horse','happy ghast','raft|bamboo raft','nautilus','zombie horse','zombie nautilus','camel husk','trader llama','ravager']},
+{k:'m',q:'Name an item you can only get in the End',a:['elytra','dragon egg','shulker shell','chorus fruit','end stone','dragon head','dragons breath','purpur block|purpur','end rod','popped chorus fruit','end crystal','shulker box']},
+{k:'e',q:'Name a mob that burns in daylight',a:['zombie','skeleton','phantom','stray','drowned','zombie villager','bogged','zombie horse','zombie nautilus','parched']},
+{k:'e',q:'Name an undead mob',a:['zombie','skeleton','wither','phantom','drowned','husk','stray','wither skeleton','zombified piglin|zombie pigman','zombie villager','skeleton horse','zombie horse','zoglin','bogged','camel husk','parched','zombie nautilus']},
+{k:'h',q:'Name a mob hurt more by Bane of Arthropods',a:['spider','cave spider','bee','silverfish','endermite']},
+{k:'e',q:'Name a boss or mini-boss',a:['ender dragon|dragon','wither','warden','elder guardian','ravager','evoker','breeze']},
+{k:'m',q:'Name a mob added in the Nether Update',a:['piglin','hoglin','strider','zoglin','piglin brute']},
+{k:'m',q:'Name a mob added in The Wild Update',a:['warden','frog','allay','tadpole']},
+{k:'h',q:'Name a Minecraft update by its name',a:['caves and cliffs','nether update','village and pillage','update aquatic|aquatic update','the wild update|wild update','trails and tales','tricky trials','buzzy bees','combat update','exploration update','bountiful update','pretty scary update','world of color','frostburn','redstone update','adventure update','horse update','the update that changed the world','bundles of bravery','the garden awakens','spring to life','chase the skies','the copper age|copper age','mounts of mayhem']},
+{k:'s',q:'Name a Minecraft spin-off game',a:['minecraft dungeons|dungeons','minecraft story mode|story mode','minecraft legends|legends','minecraft earth|earth','minecraft education|education edition','minecraft story mode season two']},
+{k:'m',q:'Name a type of sandstone',a:['sandstone','red sandstone','smooth sandstone','cut sandstone','chiseled sandstone','smooth red sandstone','cut red sandstone','chiseled red sandstone']},
+{k:'e',q:'Name a type of ice or snow block',a:['ice','snow block','packed ice','blue ice','snow|snow layer','powder snow','frosted ice']},
+{k:'e',q:'Name something you can fill a bucket with',a:['water','lava','milk','fish|cod','salmon','powder snow','axolotl','pufferfish','tropical fish','tadpole']},
+{k:'h',q:'Name a block a piston cannot push',a:['obsidian','bedrock','chest','furnace','crying obsidian','ender chest','enchanting table','beacon','end portal frame','spawner','respawn anchor','barrel','hopper','jukebox','dispenser','dropper','reinforced deepslate','lectern','brewing stand']},
+{k:'e',q:'Name a way to take damage',a:['fall damage|falling','lava','fire','drowning','explosion','suffocation','starvation|hunger','void','cactus','lightning','poison','wither','magma block','freezing|powder snow','sweet berry bush','anvil','pointed dripstone|stalactite','firework','flying into a wall|kinetic','campfire','thorns','sonic boom']},
+{k:'e',q:'Name a block that slows you down',a:['soul sand','cobweb','honey block','sweet berry bush','powder snow','slime block','water','lava','soul soil']},
+{k:'e',q:'Name a block you can climb',a:['ladder','vines','scaffolding','twisting vines','weeping vines','cave vines|glow berries']},
+{k:'h',q:'Name loot from a shipwreck',a:['treasure map|map|buried treasure map','emerald','diamond','iron ingot','gold ingot','paper','coal','wheat','carrot','potato','pumpkin','tnt','gunpowder','rotten flesh','leather armor','lapis lazuli','bottle o enchanting|experience bottle','suspicious stew','bamboo','feather','book','coast trim|coast armor trim','iron nugget','gold nugget','moss block','clock','compass','empty map','poisonous potato','enchanted book']},
+{k:'m',q:'Name loot from buried treasure',a:['heart of the sea','diamond','emerald','gold ingot','iron ingot','tnt','prismarine crystals','cooked cod','cooked salmon','iron sword','leather chestplate','potion of water breathing']},
+{k:'m',q:'Name a form a potion can take',a:['potion','splash potion','lingering potion','tipped arrow','awkward potion','water bottle','mundane potion','thick potion']},
+{k:'m',q:'Name a block an axe mines fastest',a:['log|wood','planks','crafting table','chest','door','fence','bookshelf','pumpkin','melon','sign','ladder','barrel','trapdoor','note block','jukebox','campfire','lectern','composter','loom','beehive','bee nest','cocoa','mushroom block','bamboo','fence gate','cartography table','fletching table','smithing table','chiseled bookshelf']},
+{k:'m',q:'Name a block a shovel mines fastest',a:['dirt','sand','gravel','grass block','clay','snow','soul sand','farmland','mycelium','podzol','red sand','concrete powder','soul soil','mud','coarse dirt','snow block','dirt path','rooted dirt','powder snow','suspicious sand','suspicious gravel','muddy mangrove roots']},
+{k:'h',q:'Name a block a hoe mines fastest',a:['leaves','hay bale','sponge','moss block','sculk','target','nether wart block','shroomlight','dried kelp block','warped wart block','wet sponge','sculk sensor','sculk catalyst','sculk shrieker','moss carpet','sculk vein']},
+{k:'h',q:'Name a mob that can turn into another mob',a:['villager','zombie','pig','piglin','creeper','hoglin','skeleton','husk','tadpole','mooshroom','zombie villager']},
+{k:'m',q:'Name a mob that spawns in trial chambers',a:['breeze','bogged','zombie','skeleton','spider','husk','stray','cave spider','slime','silverfish']},
+{k:'h',q:'Name loot from a trial chamber vault',a:['heavy core','trial key','ominous trial key','diamond','enchanted golden apple','emerald','golden apple','wind charge','ominous bottle','enchanted book','flow trim|flow armor trim','bolt trim|bolt armor trim','creator|music disc creator','precipice|music disc precipice','guster banner pattern','diamond axe','diamond chestplate','crossbow','golden carrot','arrow','flow sherd|flow pottery sherd','scrape sherd','guster sherd']},
+{k:'h',q:'Name a banner pattern item',a:['creeper charge|creeper','skull charge|skull','flower charge|flower','thing|mojang','globe','snout','flow','guster','field masoned|bricks','bordure indented']},
+{k:'m',q:'Name a firework star shape',a:['small ball|ball','large ball','star','creeper','burst']},
+{k:'m',q:'Name a copper oxidation stage',a:['oxidized','exposed','weathered','unoxidized|copper','waxed']},
+{k:'h',q:'Name a block that is creative-only',a:['command block','barrier','bedrock','structure block','spawn egg','light block|light','jigsaw','debug stick','end portal frame','knowledge book','reinforced deepslate','budding amethyst','petrified oak slab','test block','infested stone']},
+{k:'e',q:'Name something you can wear on your head',a:['helmet','carved pumpkin|pumpkin','diamond helmet','iron helmet','netherite helmet','turtle shell','creeper head','zombie head','skeleton skull','leather cap|leather helmet','golden helmet','chainmail helmet','dragon head','wither skeleton skull','player head','piglin head','copper helmet','skull','mob head|head']},
+{k:'e',q:'Name an edition of Minecraft',a:['java|java edition','bedrock|bedrock edition','pocket edition|pe','education edition|education','console edition|legacy console edition','classic|minecraft classic','windows 10 edition','pi edition','new nintendo 3ds edition|3ds edition','china edition']},
+{k:'h',q:'Name a secret name-tag name',a:['dinnerbone','jeb|jeb_','grumm','toast','johnny']},
+{k:'m',q:'Name a block you collect with shears',a:['leaves','cobweb','vines','grass|short grass','tall grass','fern','seagrass','dead bush','glow lichen','hanging roots','nether sprouts','tripwire','pink petals','large fern']},
+{k:'m',q:'Name something made from clay',a:['bricks|brick','terracotta','flower pot','clay block','brick stairs','glazed terracotta','decorated pot','brick slab','brick wall']},
+{k:'m',q:'Name a deepslate block',a:['deepslate','cobbled deepslate','deepslate bricks','polished deepslate','deepslate tiles','chiseled deepslate','reinforced deepslate','cracked deepslate bricks','cracked deepslate tiles','deepslate diamond ore']},
+{k:'h',q:'Name a tuff block',a:['tuff','tuff bricks','polished tuff','chiseled tuff','tuff stairs','tuff slab','tuff wall','chiseled tuff bricks']},
+{k:'m',q:'Name something crafted with nether quartz',a:['quartz block|block of quartz','comparator','observer','daylight detector','quartz pillar','chiseled quartz block','quartz bricks','quartz stairs','quartz slab']},
+{k:'h',q:'Name an item that stacks to only 16',a:['ender pearl','snowball','egg','sign','bucket','honey bottle','banner','armor stand','hanging sign','written book']},
+{k:'m',q:'Name an item that does not stack',a:['sword','pickaxe','armor','potion','bed','saddle','boat','totem of undying','minecart','bow','enchanted book','shield','elytra','trident','cake','music disc','shulker box','water bucket','fishing rod','mushroom stew|soup','flint and steel','book and quill','horse armor','crossbow','mace','spear','axe','shovel','hoe','helmet','chestplate','boots','leggings','writable book','bucket of fish','milk bucket|milk','lava bucket','bundle','goat horn','spyglass','brush','shears','carrot on a stick','suspicious stew','rabbit stew','beetroot soup','name tag']},
+{k:'h',q:'Name an item a witch drops',a:['potion','redstone|redstone dust','glowstone dust','glass bottle','gunpowder','spider eye','sugar','stick']},
+{k:'h',q:'Name a block an enderman can pick up',a:['grass block|grass','dirt','sand','tnt','gravel','pumpkin','melon','flower|flowers','mushroom','cactus','clay','mycelium','podzol','red sand','carved pumpkin','crimson nylium','warped nylium','crimson fungus','warped fungus','mud','moss block','rooted dirt','muddy mangrove roots']},
+{k:'e',q:'Name something that stores items',a:['chest','barrel','ender chest','shulker box','hopper','trapped chest','bundle','chest minecart|minecart with chest','dispenser','dropper','chest boat|boat with chest','chiseled bookshelf','decorated pot','copper chest','crafter','furnace','shelf']},
+{k:'e',q:'Name something you get from a furnace',a:['iron ingot','glass','cooked beef|steak','charcoal','gold ingot','stone','brick','smooth stone','cooked chicken','cooked porkchop','baked potato','terracotta','netherite scrap','dried kelp','copper ingot','green dye','nether brick','popped chorus fruit','sponge','cracked stone bricks','glazed terracotta','lime dye','deepslate']},
+{k:'m',q:'Name an item used to make dye',a:['poppy|rose','lapis lazuli|lapis','ink sac','dandelion','cocoa beans|cocoa','bone meal','cactus','beetroot','cornflower','sunflower','lily of the valley','blue orchid','allium','wither rose','oxeye daisy','azure bluet','red tulip|tulip','sea pickle','lilac','peony','rose bush','torchflower','pitcher plant','pink petals','closed eyeblossom','open eyeblossom']},
+{k:'e',q:'Name a mob that drops meat',a:['cow','pig','chicken','sheep','rabbit','mooshroom','cod','salmon','hoglin']},
+{k:'e',q:'Name something you need to bake a cake',a:['milk','sugar','egg','wheat']},
+{k:'e',q:'Name something in a starter base',a:['crafting table','furnace','chest','bed','torch','door','glass','farm','ladder','barrel','smoker','blast furnace','enchanting table','anvil','composter','sign','item frame']},
+{k:'e',q:'Name a mob you see at night',a:['zombie','skeleton','creeper','spider','enderman','phantom','witch','slime','zombie villager','bat','drowned','husk','stray']},
+{k:'e',q:'Name an armor piece',a:['helmet','chestplate','leggings|pants','boots','elytra','turtle shell|turtle helmet','shield','wolf armor','horse armor']},
+{k:'e',q:'Name a tool tier',a:['diamond','iron','stone','wood|wooden','netherite','gold|golden','copper']},
+{k:'e',q:'Name something green in Minecraft',a:['creeper','grass block|grass','emerald','slime','zombie','cactus','leaves','lily pad','kelp','vines','sugar cane','green dye','lime dye','turtle','frog','moss block|moss','experience orbs|xp orbs','drowned','sea pickle','emerald block','lime wool','green wool','slime block','turtle egg','creeper head','bamboo','melon','fern','seagrass','verdant froglight','enchanting glint','copper golem']},
+{k:'e',q:'Name a type of rail',a:['rail','powered rail','detector rail','activator rail']},
+{k:'e',q:'Name a type of torch',a:['torch','redstone torch','soul torch','copper torch']},
+{k:'e',q:'Name a type of chest',a:['chest','ender chest','trapped chest','copper chest','shulker box','barrel']},
+{k:'e',q:'Name a type of furnace',a:['furnace','blast furnace','smoker']},
+{k:'e',q:'Name a difficulty setting',a:['hard','easy','normal','peaceful','hardcore']},
+{k:'e',q:'Name a potion you can brew',a:['healing|instant health','strength','swiftness|speed','regeneration','fire resistance','night vision','invisibility','water breathing','leaping|jump boost','poison','harming','weakness','slowness','slow falling','turtle master','wind charging','weaving','oozing','infestation','luck']},
+{k:'e',q:'Name something a zombie drops',a:['rotten flesh','iron ingot','carrot','potato','zombie head','armor','sword','shovel','xp|experience']},
+{k:'e',q:'Name something a skeleton drops',a:['bone','arrow','bow','skeleton skull','armor','tipped arrow','xp|experience']},
+{k:'e',q:'Name something a creeper drops',a:['gunpowder','music disc','creeper head']},
+{k:'e',q:'Name an item you can enchant',a:['sword','pickaxe','bow','armor|chestplate','axe','helmet','boots','trident','fishing rod','shovel','crossbow','book','leggings','hoe','elytra','mace','shears','shield','flint and steel','spear','carrot on a stick','brush','pumpkin|carved pumpkin','warped fungus on a stick','compass']},
+{k:'e',q:'Name an enchantment for a pickaxe',a:['efficiency','fortune','silk touch','unbreaking','mending','curse of vanishing']},
+{k:'e',q:'Name something from Buzzy Bees',a:['bee','beehive','honey','bee nest','honey block','honeycomb','honey bottle','honeycomb block']},
+{k:'m',q:'Name loot from a dungeon chest',a:['saddle','bone','rotten flesh','string','gunpowder','bread','iron ingot','gold ingot','music disc','name tag','golden apple','enchanted golden apple','enchanted book','wheat','bucket','coal','redstone','iron horse armor','golden horse armor','diamond horse armor','melon seeds','pumpkin seeds','beetroot seeds']},
+{k:'m',q:'Name loot from a mineshaft chest',a:['rail|rails','torch','iron ingot','gold ingot','diamond','coal','redstone','lapis lazuli|lapis','bread','name tag','enchanted golden apple','golden apple','enchanted book','iron pickaxe','powered rail','detector rail','activator rail','melon seeds','pumpkin seeds','beetroot seeds','glow berries']},
+{k:'h',q:'Name loot from a stronghold chest',a:['ender pearl','iron ingot','gold ingot','enchanted book','book','paper','bread','apple','redstone','diamond','iron sword','iron pickaxe','iron armor|iron chestplate','saddle','golden apple','compass','map|empty map','emerald','iron horse armor','golden horse armor','diamond horse armor','eye armor trim|eye trim','music disc']},
+{k:'h',q:'Name loot from an end city chest',a:['elytra','diamond','emerald','iron ingot','gold ingot','diamond sword','diamond pickaxe','diamond chestplate','diamond helmet','diamond boots','diamond leggings','diamond shovel','iron sword','saddle','beetroot seeds','iron horse armor','golden horse armor','diamond horse armor','spire armor trim|spire trim','dragon head','iron pickaxe','iron armor']},
+{k:'h',q:'Name loot from a woodland mansion',a:['totem of undying','enchanted golden apple','vex armor trim|vex trim','diamond chestplate','diamond hoe','name tag','lead','music disc 13|13','music disc cat|cat','chainmail chestplate','golden apple','bucket','enchanted book','redstone','bread','coal','bone','string','wheat','gunpowder','rotten flesh','pumpkin seeds','melon seeds','beetroot seeds','emerald','arrow']},
+{k:'h',q:'Name loot from a pillager outpost',a:['crossbow','sentry armor trim|sentry trim','dark oak log','arrow','wheat','carrot','potato','string','tripwire hook','iron ingot','enchanted book','goat horn','bottle o enchanting|experience bottle']},
+{k:'m',q:'Name loot from a village chest',a:['bread','apple','iron ingot','emerald','wheat','iron sword','iron armor|iron chestplate','diamond','obsidian','gold ingot','saddle','oak sapling','potato','carrot','iron horse armor','bucket','leather armor','flint','map','paper','feather','seeds|wheat seeds','beetroot seeds','cactus','dead bush','spruce log','snowball','clay','book','compass','stone pickaxe','iron pickaxe','sweet berries','smooth stone']},
+{k:'h',q:'Name loot from an igloo',a:['golden apple','apple','coal','wheat','emerald','gold nugget','stone axe','rotten flesh','splash potion of weakness','brewing stand','cauldron']},
+{k:'h',q:'Name loot from a jungle temple',a:['bone','rotten flesh','gold ingot','iron ingot','diamond','emerald','bamboo','enchanted book','saddle','iron horse armor','golden horse armor','diamond horse armor','wild armor trim|wild trim','arrow']},
+{k:'h',q:'Name loot from a ruined portal',a:['obsidian','flint and steel','gold nugget','golden apple','gold ingot','golden carrot','golden sword','fire charge','iron nugget','golden helmet','golden chestplate','golden boots','golden leggings','golden pickaxe','golden axe','golden shovel','golden hoe','glistering melon slice','bell','clock','light weighted pressure plate','golden horse armor','gold block|block of gold','enchanted golden apple','lodestone','flint']},
+{k:'h',q:'Name loot from a nether fortress chest',a:['diamond','iron ingot','gold ingot','golden sword','golden chestplate','flint and steel','nether wart','saddle','obsidian','iron horse armor','golden horse armor','diamond horse armor','rib armor trim|rib trim']},
+{k:'m',q:'Name a block found in a stronghold',a:['stone bricks','end portal frame','mossy stone bricks','cracked stone bricks','iron bars','bookshelf','iron door','cobweb','torch','chest','ladder','stone button','infested stone bricks','spawner','chiseled stone bricks','stone brick stairs','stone slab','cobblestone','oak planks','oak fence','water','lava','end portal']},
+{k:'h',q:'Name a block found in a woodland mansion',a:['dark oak planks','dark oak log','cobblestone','birch planks','white wool','carpet','glass pane','chest','bookshelf','torch','cobweb','pumpkin','flower pot','bed','crafting table','dark oak stairs','lantern','wall torch','oak planks','spruce planks']},
+{k:'m',q:'Name a mob found in a woodland mansion',a:['vindicator','evoker','vex','allay','pillager']},
+{k:'m',q:'Name a block found in a desert temple',a:['sandstone','tnt','chiseled sandstone','cut sandstone','orange terracotta','blue terracotta','stone pressure plate','chest','smooth sandstone','sand','suspicious sand','sandstone stairs','sandstone slab']},
+{k:'h',q:'Name a block found in a jungle temple',a:['mossy cobblestone','cobblestone','tripwire','sticky piston','lever','vines','dispenser','tripwire hook','chest','redstone|redstone dust','repeater','chiseled stone bricks','cobblestone stairs']},
+{k:'h',q:'Name a block found in trial chambers',a:['trial spawner','vault','tuff bricks','copper bulb','copper grate','chiseled copper','cut copper','decorated pot','polished tuff','chiseled tuff','tuff','oxidized copper','chest','dispenser','hopper','barrel','candle','heavy core','ominous vault','waxed copper bulb','chiseled tuff bricks','tuff brick stairs','cobweb']},
+{k:'h',q:'Name a block found in trail ruins',a:['suspicious gravel','mud bricks','terracotta','gravel','packed mud','glazed terracotta','stained glass pane','cobblestone','stone bricks','dirt','coarse dirt','tuff']},
+{k:'m',q:'Name a block found in a mineshaft',a:['rail|rails','oak planks','oak fence','cobweb','torch','spawner','chest minecart|minecart with chest','dark oak planks','dark oak fence','oak log','gravel']},
+{k:'h',q:'Name a block found in an igloo',a:['snow block','ice','white carpet','red bed|bed','crafting table','furnace','redstone torch','trapdoor','ladder','stone bricks','brewing stand','cauldron','chest','packed ice','light gray carpet','spruce trapdoor','cobweb','infested stone bricks']},
+{k:'m',q:'Name a structure with a mob spawner',a:['dungeon','mineshaft','nether fortress','stronghold','bastion remnant|bastion','trial chambers','woodland mansion']},
+{k:'m',q:'Name a mob that comes from a spawner',a:['zombie','skeleton','spider','blaze','cave spider','silverfish','magma cube','breeze','husk','stray','bogged','slime']},
+{k:'h',q:'Name a room or part of a stronghold',a:['end portal|portal room','library','prison cell|prison','fountain room|fountain','staircase|spiral staircase','corridor','crossroads','chest corridor','square room']},
+{k:'m',q:'Name a natural sheep color',a:['white','black','gray|grey','light gray|light grey','brown','pink']},
+{k:'h',q:'Name a horse coat color',a:['brown','white','black','chestnut','creamy','gray|grey','dark brown']},
+{k:'h',q:'Name a llama color',a:['brown','white','creamy','gray|grey']},
+{k:'m',q:'Name a frog variant',a:['temperate|orange','cold|green','warm|white']},
+{k:'h',q:'Name a panda personality',a:['lazy','normal','playful','worried','aggressive','weak','brown']},
+{k:'m',q:'Name a villager biome style',a:['plains','desert','snowy|snow','taiga','savanna','jungle','swamp']},
+{k:'m',q:'Name a villager career level',a:['novice','master','expert','apprentice','journeyman']},
+{k:'h',q:'Name something a librarian sells',a:['enchanted book','bookshelf','lantern','clock','compass','name tag','glass','book and quill']},
+{k:'h',q:'Name something a cartographer sells',a:['map|empty map','explorer map','woodland explorer map','ocean explorer map','item frame','banner','globe banner pattern','trial explorer map','compass']},
+{k:'h',q:'Name something a wandering trader sells',a:['sapling','dye','flower','slime ball','pumpkin','seeds','coral','sand','blue ice','packed ice','nautilus shell','kelp','cactus','lily pad','sugar cane','vines','glowstone','gunpowder','red sand','podzol','pointed dripstone','moss block','small dripleaf','rooted dirt','fern','sea pickle','tropical fish bucket','pufferfish bucket','brown mushroom','red mushroom','glow berries','pale oak sapling','name tag','water bottle','diamond pickaxe','iron pickaxe']},
+{k:'m',q:'Name a food that gives you a status effect',a:['golden apple','enchanted golden apple','rotten flesh','pufferfish','suspicious stew','spider eye','raw chicken','poisonous potato','honey bottle','chorus fruit','milk']},
+{k:'m',q:'Name a way to clear or cure an effect',a:['milk|milk bucket','honey bottle','totem of undying','dying|death','waiting','golden apple']},
+{k:'m',q:'Name an item speedrunners rush for',a:['bed','ender pearl','blaze rod','bucket|water bucket','iron pickaxe','flint and steel','gold boots|golden boots','eye of ender','obsidian','boat','string','iron axe','stone pickaxe','crafting table','fire resistance potion','gold ingot','arrows']},
+{k:'m',q:'Name a way to avoid fall damage',a:['water|water bucket','hay bale','slime block','feather falling','slow falling','ender pearl','boat','cobweb','honey block','powder snow','scaffolding','ladder','vines','bed','elytra','wind charge','sweet berry bush','bubble column']},
+{k:'m',q:'Name something you need to reach the End',a:['eye of ender','ender pearl','blaze powder|blaze rod','stronghold','end portal','end portal frame']},
+{k:'m',q:'Name something needed to make a beacon',a:['nether star','obsidian','glass']},
+{k:'h',q:'Name a waterloggable block',a:['slab','stairs','fence','glass pane','trapdoor','sign','chest','ladder','lantern','iron bars','wall','chain','coral fan','sea pickle','scaffolding','campfire','candle','pointed dripstone','conduit','lightning rod','rail','copper grate','decorated pot','heavy core','amethyst cluster','big dripleaf','small dripleaf','hanging roots','glow lichen','sculk sensor','sculk shrieker','mangrove roots','light','hanging sign','barrier']},
+{k:'m',q:'Name a block that fire can burn',a:['wood|planks','log','leaves','wool','tnt','bookshelf','carpet','hay bale','vines','fence','scaffolding','bamboo','coal block|block of coal','dried kelp block','beehive','bee nest','target','lectern','composter','stairs','door','fence gate','dead bush','grass','flowers','moss block']},
+{k:'m',q:'Name something redstone can power',a:['piston','door','redstone lamp','tnt','trapdoor','dispenser','dropper','note block','powered rail','fence gate','hopper','bell','crafter','copper bulb','sticky piston','activator rail','iron door','iron trapdoor','command block','observer']},
+{k:'m',q:'Name an enchantment for a trident',a:['loyalty','riptide','channeling','impaling','unbreaking','mending','curse of vanishing']},
+{k:'m',q:'Name an enchantment for a fishing rod',a:['luck of the sea','lure','unbreaking','mending','curse of vanishing']},
+{k:'m',q:'Name an enchantment for boots',a:['feather falling','depth strider','frost walker','soul speed','protection','unbreaking','mending','thorns','fire protection','blast protection','projectile protection','curse of binding','curse of vanishing']},
+{k:'h',q:'Name an enchantment for a spear',a:['lunge','sharpness','unbreaking','mending','smite','bane of arthropods','knockback','fire aspect','looting','curse of vanishing']},
+{k:'h',q:'Name an enchantment whose max level is I',a:['mending','silk touch','infinity','flame','aqua affinity','channeling','multishot','curse of vanishing','curse of binding']},
+{k:'h',q:'Name an enchantment whose max level is V',a:['sharpness','efficiency','power','smite','bane of arthropods','density']},
+{k:'m',q:'Name something a Nether mob drops',a:['blaze rod','ghast tear','gold nugget','magma cream','gunpowder','rotten flesh','wither skeleton skull','coal','bone','string','leather','porkchop|raw porkchop','gold ingot','crossbow','golden sword','stone sword']},
+{k:'h',q:'Name a gift a cat brings you',a:['string','rabbit hide','feather','raw chicken','rotten flesh','rabbits foot|rabbit foot','phantom membrane']},
+{k:'m',q:'Name a horse-like mob',a:['horse','donkey','mule','skeleton horse','zombie horse','llama','trader llama','camel','camel husk']},
+{k:'h',q:'Name a kind of jockey or mob rider',a:['chicken jockey','spider jockey','skeleton horseman|skeleton trap','strider jockey','ravager rider','zombie horseman','hoglin jockey','drowned on a zombie nautilus|zombie nautilus rider','parched on a camel husk|camel husk rider']},
+{k:'h',q:'Name a mob that can wear armor',a:['zombie','skeleton','horse','wolf','husk','stray','drowned','piglin','zombified piglin','wither skeleton','zombie villager','bogged','zombie horse','nautilus','llama','camel']},
+{k:'m',q:'Name gear you can put on a mob',a:['saddle','horse armor','name tag','lead','wolf armor','carpet','chest','harness','nautilus armor','pumpkin']},
+{k:'m',q:'Name a type of pressure plate',a:['stone','wooden|oak','light weighted|gold|golden','heavy weighted|iron','polished blackstone']},
+{k:'m',q:'Name a type of lantern',a:['lantern','jack o lantern|jack olantern','soul lantern','sea lantern','copper lantern','redstone lamp']},
+{k:'m',q:'Name a type of glass',a:['glass','stained glass','glass pane','tinted glass','stained glass pane']},
+{k:'m',q:'Name a type of brick block',a:['bricks|brick','stone bricks','nether bricks','end stone bricks','red nether bricks','mossy stone bricks','deepslate bricks','prismarine bricks','mud bricks','polished blackstone bricks','tuff bricks','quartz bricks','cracked stone bricks','resin bricks']},
+{k:'m',q:'Name a polished block',a:['polished granite','polished diorite','polished andesite','polished deepslate','polished blackstone','polished basalt','polished tuff','polished blackstone bricks']},
+{k:'m',q:'Name a smooth block',a:['smooth stone','smooth sandstone','smooth quartz','smooth red sandstone','smooth basalt']},
+{k:'h',q:'Name a chiseled block',a:['chiseled stone bricks','chiseled sandstone','chiseled bookshelf','chiseled quartz block','chiseled deepslate','chiseled nether bricks','chiseled polished blackstone','chiseled red sandstone','chiseled tuff','chiseled tuff bricks','chiseled copper','chiseled resin bricks']},
+{k:'m',q:'Name a mossy block',a:['mossy cobblestone','moss block','mossy stone bricks','moss carpet','pale moss block','pale moss carpet','mossy cobblestone wall','mossy stone brick stairs']},
+{k:'h',q:'Name a cracked block',a:['cracked stone bricks','cracked deepslate bricks','cracked deepslate tiles','cracked nether bricks','cracked polished blackstone bricks']},
+{k:'m',q:'Name a stripped log or stem',a:['stripped oak log','stripped birch log','stripped spruce log','stripped dark oak log','stripped jungle log','stripped acacia log','stripped cherry log','stripped mangrove log','stripped crimson stem','stripped warped stem','stripped bamboo block','stripped pale oak log']},
+{k:'m',q:'Name a type of leaves',a:['oak','birch','spruce','jungle','dark oak','acacia','cherry','azalea','mangrove','flowering azalea','pale oak']},
+{k:'h',q:'Name a two-block-tall plant',a:['sunflower','tall grass','rose bush','lilac','peony','large fern','pitcher plant','tall seagrass','small dripleaf']},
+{k:'m',q:'Name a sculk block',a:['sculk','sculk sensor','sculk shrieker','sculk catalyst','sculk vein','calibrated sculk sensor']},
+{k:'h',q:'Name a froglight',a:['ochre','verdant','pearlescent']},
+{k:'h',q:'Name a block in an amethyst geode',a:['amethyst block','budding amethyst','calcite','smooth basalt','amethyst cluster','large amethyst bud','medium amethyst bud','small amethyst bud']},
+{k:'h',q:'Name something resin-related',a:['resin clump','block of resin|resin block','resin bricks','creaking heart','chiseled resin bricks','resin brick stairs','resin brick slab','resin brick wall']},
+{k:'m',q:'Name something from The Garden Awakens',a:['creaking','pale garden','pale oak','creaking heart','resin','pale moss','eyeblossom','pale hanging moss','resin bricks','resin clump']},
+{k:'m',q:'Name something from Trails & Tales',a:['sniffer','camel','cherry grove','archaeology','brush','pottery sherd','armor trims','bamboo wood|bamboo planks','hanging sign','chiseled bookshelf','torchflower','pitcher plant','pink petals','suspicious sand','decorated pot','trail ruins','calibrated sculk sensor','smithing template','sniffer egg','relic|music disc relic']},
+{k:'m',q:'Name something from Tricky Trials',a:['mace','breeze','trial chambers','wind charge','crafter','bogged','trial spawner','vault','heavy core','trial key','copper bulb','tuff bricks','copper grate','ominous bottle','breeze rod','flow armor trim','bolt armor trim','creator|music disc creator','precipice']},
+{k:'m',q:'Name something from Caves & Cliffs',a:['axolotl','goat','copper','amethyst','deepslate','lush caves','dripstone','glow squid','warden','spyglass','powder snow','candle','bundle','moss','azalea','glow berries','lightning rod','tinted glass','raw iron','meadow','grove','jagged peaks','snowy slopes','glow lichen','sculk sensor','spore blossom','big dripleaf','calcite','tuff','dripstone caves']},
+{k:'m',q:'Name something from the Nether Update',a:['netherite','piglin','hoglin','strider','crimson forest','warped forest','basalt deltas','soul sand valley','bastion remnant','ancient debris','respawn anchor','lodestone','blackstone','soul fire','target block','crying obsidian','shroomlight','pigstep','soul speed','zoglin','piglin brute','soul lantern','chain','twisting vines','weeping vines']},
+{k:'m',q:'Name something from Update Aquatic',a:['trident','drowned','dolphin','turtle','coral','kelp','shipwreck','conduit','phantom','ocean ruins','buried treasure','sea pickle','blue ice','heart of the sea','nautilus shell','tropical fish','pufferfish','cod','salmon','riptide','loyalty','channeling','impaling','turtle shell','scute','bubble column','seagrass','dried kelp']},
+{k:'m',q:'Name something from Village & Pillage',a:['pillager','ravager','panda','fox','wandering trader','bamboo','crossbow','scaffolding','bell','lantern','campfire','sweet berries','pillager outpost','raid','composter','barrel','smoker','blast furnace','stonecutter','grindstone','loom','cartography table','fletching table','lectern','bamboo jungle','illager']},
+{k:'m',q:'Name something from The Wild Update',a:['warden','allay','frog','deep dark','ancient city','mangrove swamp','mud','sculk','tadpole','echo shard','recovery compass','goat horn','boat with chest|chest boat','froglight','music disc 5|5','swift sneak','mangrove','sculk shrieker','sculk catalyst','disc fragment']},
+{k:'m',q:'Name something from The Copper Age',a:['copper golem','copper chest','copper armor','copper tools','shelf','copper torch','copper lantern','copper bars','copper chain','copper golem statue','copper sword','copper nugget','copper horse armor']},
+{k:'m',q:'Name something from Mounts of Mayhem',a:['spear','nautilus','zombie horse','zombie nautilus','camel husk','parched','nautilus armor','lunge','netherite horse armor','zombie horseman','coral zombie nautilus']},
+{k:'m',q:'Name a default Java keyboard key',a:['w','space|spacebar','shift','e','a','s','d','f3','esc|escape','q','f5','t','f','ctrl|control','tab','f1','f2','l','1','9']},
+{k:'h',q:'Name an F3 debug shortcut',a:['f3 b','f3 g','f3 h','f3 t','f3 a','f3 n','f3 f4','f3 d','f3 c','f3 i','f3 p','f3 q','f3 l','f3 s','f3 esc']},
+{k:'m',q:'Name a world type',a:['default','superflat|flat','amplified','large biomes','single biome','debug mode|debug','customized','buffet']},
+{k:'h',q:'Name an April Fools update',a:['infinity|20w14infinite|infinite','craftmine','vote update','one block at a time','potato update|poisonous potato update','love and hugs','trendy update','3d shareware','2.0']},
+{k:'h',q:'Name a song from the Minecraft soundtrack',a:['sweden','wet hands','subwoofer lullaby','minecraft','moog city','haggstrom','mice on venus','danny','living mice','clark','dry hands','aria math','taswell','biome fest','blind spots','haunt muskie','wending','pigstep','otherside','key','door','oxygene','equinoxe','droopy likes your face','chris','beginning','beginning 2','floating trees','moog city 2','mutation','alpha','dreiton','the end','ki','concrete halls','dead voxel','warmth','ballad of the cats','rubedo','chrysopoeia','so below','stand tall','left to bloom','an ordinary day','comforting memories','floating dream','infinite amethyst','echo in the wind','featherfall','komorebi','pokopoko','yakusoku','puzzlebox','watcher','below and above','broken clocks','fireflies','crescent dunes']},
+{k:'s',q:'Name a Minecraft composer',a:['c418','lena raine','kumi tanioka','aaron cherof','amos roddy']},
+{k:'s',q:'Name a Minecraft developer or Mojang face',a:['notch|markus persson','jeb|jens bergensten','dinnerbone|nathan adams','grumm|erik broes','agnes larsson','vu bui','lydia winters','kingbdogz','jasper boerstra','searge','jakob porser','carl manneh','lady agnes','cornelia','tomas alaeus']},
+{k:'s',q:'Name a mob from a Minecraft mob vote',a:['sniffer','allay','phantom','armadillo','glow squid','copper golem','crab','penguin','glare','moobloom','iceologer','rascal','tuff golem','barnacle','wildfire','great hunger']},
+{k:'s',q:'Name a famous Minecraft YouTuber',a:['dream','technoblade','pewdiepie','dantdm','captainsparklez','preston','grian','mumbo jumbo','georgenotfound','sapnap','tommyinnit','skeppy','badboyhalo','philza','stampy','aphmau','ssundee','unspeakable','popularmmos','tubbo','wilbur soot','quackity','ranboo','karl jacobs','skydoesminecraft','ldshadowlady','ethoslab','smajor','jeromeasf','bajancanadian','vikkstar123','syndicate','ibxtoycat','fundy','jschlatt','wisp','fruitberries','antvenom','sethbling','paulsoaresjr','xisuma','iskall85','goodtimeswithscar','bdoubleo100','docm77','tangotek','impulsesv','zedaph','keralis','stressmonster101','rendog','falsesymmetry','joehills','cubfan135','geminitay','pearlescentmoon','smallishbeans','solidarity','illumina','parrot','minecraft universe','loverfella','eystreem','pixlriffs','shulkercraft','mrbeast']},
+{k:'s',q:'Name a Dream SMP member',a:['dream','georgenotfound','sapnap','tommyinnit','tubbo','technoblade','wilbur soot|wilbur','philza','ranboo','quackity','karl jacobs|karl','badboyhalo','skeppy','fundy','jschlatt','eret','punz','awesamdude|sam','nihachu|niki','purpled','antfrost','ponk','hbomb94|hbomb','callahan','captainpuffy|puffy','foolish','jack manifold','hannahxxrose','connoreatspants','slimecicle']},
+{k:'s',q:'Name a Hermitcraft member',a:['grian','mumbo jumbo|mumbo','xisuma|x','iskall85|iskall','goodtimeswithscar|scar','etho|ethoslab','bdoubleo100|bdubs','docm77|doc','tangotek|tango','impulsesv|impulse','zedaph','keralis','cubfan135|cub','stressmonster101|stress','rendog|ren','falsesymmetry|false','joehills|joe','xbcrafted|xb','hypnotizd|hypno','welsknight|wels','zombiecleo|cleo','geminitay|gem','pearlescentmoon|pearl','smallishbeans|joel','skizzleman|skizz','vintagebeef|beef','jevin','tinfoilchef','python']},
+{k:'s',q:'Name a Life Series season',a:['3rd life|third life','last life','double life','limited life','secret life','wild life','past life']},
+{k:'s',q:'Name a famous Minecraft SMP or series',a:['dream smp','hermitcraft','lifesteal smp','3rd life','qsmp','empires smp','minecraft monday','mcc|minecraft championship','origins smp','smpearth','mindcrack','yogscast','mianite','squid craft games','life series','hardcore','100 days','manhunt|minecraft manhunt','skyblock','uhc']},
+{k:'s',q:'Name a Hypixel game mode',a:['bed wars|bedwars','skyblock','sky wars|skywars','murder mystery','duels','build battle','the pit|pit','uhc','arcade','tnt games','mega walls','blitz sg|blitz','cops and crims','housing','wool wars','smash heroes','speed uhc','warlords','the walls|walls','vampirez','paintball','quakecraft','arena brawl','turbo kart racers','prototype','zombies','hide and seek','party games','dropper','pixel party']},
+{k:'s',q:'Name a famous Minecraft server',a:['hypixel','2b2t','mineplex','cubecraft','the hive|hive','wynncraft','minehut','hermitcraft','mcc island','lifeboat','manacube','jartex','pika network','origin realms','purple prison','shotbow','the archon','complex gaming','blocksmc','hypixel skyblock']},
+{k:'s',q:'Name an MC Championship game',a:['parkour warrior','battle box','sky battle','tgttos|to get to the other side','hole in the wall','ace race','sands of time','dodgebolt','survival games','build mart','rocket spleef','grid runners','big sales','meltdown','bingo but fast','parkour tag','rocket spleef rush']},
+{k:'s',q:'Name an official Minecraft cape',a:['minecon 2011','minecon 2012','minecon 2013','minecon 2015','minecon 2016','migrator','vanilla|one vanilla','mojang','cherry blossom','15th anniversary','pan','common','founders|founders cape','purple heart','followers|followers cape','mcc 15th year','minecraft experience','home','menace','yearn','zombie horse','mojang studios','mojang office','translator','realms mapmaker','cobalt','progress pride|pride','millionth customer','prismarine','turtle','birthday','snowman','scrolls','valentine','mojira moderator','dannybstyle','bacon','twitch','tiktok']},
+{k:'s',q:'Name a city that hosted MINECON',a:['las vegas','london','orlando','anaheim','paris|disneyland paris','bellevue']},
+{k:'s',q:'Name a boss from Kai Cenat & IShowSpeed 2026 marathon',a:['ender dragon|dragon','wither','warden','elder guardian']},
+{k:'s',q:'Name someone from the Kai Cenat & IShowSpeed Minecraft saga',a:['kai cenat|kai','ishowspeed|speed','faze lacy|lacy','stable ronaldo|ronaldo','drake','lil uzi vert|uzi','ninja','jasontheweenie|jason','jamal','highkeyoli']},
+{k:'s',q:'Name an AMP member',a:['kai cenat','fanum','duke dennis','agent 00','chrisnxtdoor']},
+{k:'s',q:'Name a famous Minecraft speedrunner',a:['dream','illumina','couriway','feinberg','fruitberries','doogile','cscuile','benox50','korbanoes','priffin','brentilda','dylqn','k4yfour','drip120']},
+{k:'s',q:'Name a cast member of A Minecraft Movie',a:['jack black','jason momoa','jennifer coolidge','emma myers','danielle brooks','sebastian hansen','jemaine clement','rachel house','matt berry','kate mckinnon']},
+{k:'s',q:'Name a character in A Minecraft Movie',a:['steve','garrett|garrett garrison|the garbage man','henry','natalie','dawn','malgosha','marlene|vice principal','chicken jockey','dennis|the llama','nitwit']},
+{k:'s',q:'Name a streamer who played Minecraft live',a:['dream','philza','tommyinnit','tubbo','quackity','sapnap','georgenotfound','ranboo','karl jacobs','badboyhalo','kai cenat','ishowspeed','xqc','ludwig','forsen','pokimane','foolish','jynxzi','sykkuno','valkyrae','hasanabi','jerma','vinesauce|vinny','moistcr1tikal|penguinz0','technoblade','caseoh','duke dennis','fanum','lacy','stable ronaldo']},
+{k:'s',special:'niche',q:'who is the (in Your opinion) the most Niche, Unknown minecraft Streamer ever?',a:['dream','technoblade','tommyinnit','georgenotfound','sapnap','philza','grian','mumbo jumbo','dantdm','captainsparklez','preston','tubbo','ranboo','quackity','badboyhalo','skeppy','kai cenat','ishowspeed','wilbur soot','karl jacobs','foolish','ethoslab','xisuma','fruitberries','illumina','couriway','feinberg','doogile']},
+{k:'e',d:'2026-11-24',q:'Name something crafted with wooden planks',a:['crafting table','chest','stick|sticks','door|wooden door','boat','wooden pickaxe','bed','trapdoor|wooden trapdoor','fence','sign','bookshelf','barrel','wooden sword','wooden axe','bowl','fence gate','slab|wooden slab','stairs|wooden stairs','button|wooden button','pressure plate|wooden pressure plate','note block','jukebox','shield','piston','wooden shovel','wooden hoe','beehive','smithing table','loom','cartography table','fletching table','grindstone','tripwire hook','chiseled bookshelf']},
+{k:'e',d:'2026-11-24',q:'Name something found in a desert biome',a:['sand','cactus','sandstone','husk','dead bush','desert temple|desert pyramid','village|desert village','rabbit','camel','desert well|well','sugar cane','suspicious sand','fossil|bone block','short dry grass|dry grass','cactus flower','tall dry grass','camel husk','parched']},
+{k:'m',d:'2026-11-24',q:'Name an item you can put in a composter',a:['seeds|wheat seeds','wheat','leaves','sapling','carrot','potato','pumpkin','melon slice|melon','sugar cane','kelp','short grass|grass','flower|flowers','cactus','beetroot','bread','apple','cookie','cake','pumpkin pie','baked potato','sweet berries','mushroom','vines','lily pad','seagrass','glow berries','moss block|moss','cocoa beans|cocoa','nether wart','hay bale','dried kelp','crimson fungus','warped fungus','shroomlight','azalea','spore blossom','pink petals','torchflower','pitcher pod']},
+{k:'m',d:'2026-11-24',q:'Name a mob you can put on a lead',a:['horse','dog|wolf','cow','pig','sheep','llama','chicken','donkey','cat','mule','fox','goat','rabbit','parrot','camel','iron golem','axolotl','frog','bee','mooshroom','happy ghast','snow golem','polar bear','skeleton horse','zombie horse','dolphin','strider','ocelot','trader llama','sniffer','allay','squid','glow squid','hoglin','copper golem','zoglin']},
+{k:'h',d:'2026-11-24',q:'Name an item a fox can spawn holding',a:['emerald','egg','feather','wheat','leather','rabbit hide','rabbits foot|rabbit foot']},
+{k:'h',d:'2026-11-24',q:'Name something an armorer villager sells',a:['iron chestplate','iron helmet','diamond chestplate','iron leggings','iron boots','shield','bell','chainmail chestplate','diamond helmet','chainmail helmet','diamond leggings','diamond boots','chainmail leggings','chainmail boots']},
+{k:'s',d:'2026-11-24',q:'Name an MC Championship team',a:['red rabbits','blue bats','purple pandas','pink parrots','green geckos','yellow yaks','orange ocelots','aqua axolotls','lime llamas','cyan coyotes']},
+{k:'s',q:'Name a famous Minecraft PvP player',a:['technoblade','dream','sapnap','purpled','marlowww|marlow','huahwi','xnestorio','danteh','stimpypvp','grapeapplesauce','wallibear','jojosolos','swight','sammygreen','zyph','tylarzz','mentally','suchspeed','nightilis','itzrealme|its real me']},
+{k:'s',q:'Name a Minecraft PvP style or kit',a:['sword','crystal pvp|crystal|cpvp','uhc','pot pvp|pot','bedwars|bed wars','skywars|sky wars','bridge','sumo','boxing','axe','mace','smp','nethop|neth op|nether op','vanilla','combo','build uhc','gapple','soup','hcf','factions','axe and shield','1.8 pvp']},
+{k:'s',q:'Name a Minecraft PvP technique',a:['w tap|w tapping','block hitting|blockhit','strafing|strafe','butterfly clicking','jitter clicking','drag clicking','critical hit|crit','rod combo|rodding','shield breaking','pearl clutch','water bucket clutch|mlg','god bridging','ninja bridging','breezily bridging','combo','s tap|s tapping','totem pop','anchor bombing','crystal pvp','axe crit','bow spam','jump reset']},
+{k:'s',q:'Name a Minecraft PvP client',a:['lunar client|lunar','badlion client|badlion','feather client|feather','labymod','cheatbreaker','essential','salwyrr','pvp lounge']},
+{k:'s',q:'Name a famous PvP server',a:['hypixel','minemen club|minemen','mcpvp club|mcpvp','pvp legacy','badlion','kohi','minehq','lunar network','pvp land','mineplex','pika network']},
+{k:'s',q:'Name an MCTiers rank',a:['ht1','lt1','ht2','lt2','ht3','lt3','ht4','lt4','ht5','lt5']},
+{k:'s',q:'Name a famous Minecraft mod',a:['optifine','jei|just enough items','create','sodium','twilight forest','pixelmon','biomes o plenty','tinkers construct','the aether|aether','journeymap','xaeros minimap|minimap','worldedit','origins','mekanism','applied energistics','iris','botania','thaumcraft','industrialcraft','buildcraft','waystones','mrcrayfish furniture','alexs mobs','better end','dungeons and taverns']},
+{k:'s',q:'Name a famous Minecraft modpack',a:['rlcraft','skyfactory|sky factory','tekkit','feed the beast|ftb','all the mods|atm','pixelmon','better minecraft','vault hunters','stoneblock','create above and beyond','gregtech new horizons','prominence','enigmatica','sevtech','hexxit','direwolf20','project ozone','pams harvestcraft']},
+{k:'s',q:'Name a Twitch Rivals Minecraft event',a:['squid craft games','survival cup','hunt and run','bingo challenge','best on the block','mystery games','block brawlers','minecraft minigames','craftmaster live','minedraft showdown','mc championship live']},
+{k:'s',q:'Name a special MCC event',a:['mcc all stars|all stars','mcc rising|rising','mcc pride|pride','mcc underdogs|underdogs','party','haunted hoedown','ender cup','blank canvas','copper crown','mash up','snow down','color the world|colour the world','twitch rivals']},
+{k:'s',q:'Name a player who has won MCC',a:['dream','sapnap','georgenotfound','badboyhalo','tubbo','smajor','vikkstar123|vikkstar','illumina','karl jacobs|karl','hbomb94|hbomb','quig','ryguyrocky|ryguy','minimuka','kreekcraft','gizzy gazza','michaelmcchill','kara corvus','krtzyy','king burren','ollie gamerz|olliegamerz','shadoune666|shadoune','redvelvetcake','nominalgravy','wadebox','nomadoftheworld','khaoskorps']},
+{k:'s',q:'Name a famous Minecraft YouTube video format',a:['manhunt|speedrunner vs hunters','100 days','hardcore','speedrun','minecraft but','one block','skyblock','noob vs pro vs hacker','hide and seek','build battle','lucky block','lets play|survival series','1000 days','mod showcase','challenge','uhc','smp','bedwars','parkour','prison escape']},
+{k:'s',q:'Name a Dream Manhunt hunter',a:['sapnap','georgenotfound','badboyhalo','antfrost','ponk','punz']},
+{k:'s',q:'Name a Dream Team member',a:['dream','georgenotfound','sapnap','badboyhalo']},
+{k:'s',q:'Name a Sleepy Bois Inc member',a:['technoblade','philza','tommyinnit','wilbur soot|wilbur']},
+{k:'s',q:'Name a YouTuber known for redstone',a:['mumbo jumbo|mumbo','sethbling','ilmango','docm77','tangotek','impulsesv','zedaph','cubicmetre','gnembon','ianxofour','xisuma','etho|ethoslab','4cvit','mattbatwings','sammyuri','rays works','shulkercraft','mysticat','legomasta99','logical geek boy','themisterepic','panda4994','earthcomputer']},
+{k:'s',q:'Name a YouTuber known for building',a:['grian','keralis','goodtimeswithscar|scar','bdoubleo100|bdubs','falsesymmetry','pearlescentmoon','eystreem','cubfan135','mythicalsausage','typho','rendog','geminitay']},
+{k:'s',q:'Name a YouTuber known for 100 Days or Hardcore',a:['luke thenotable','forge labs','wattles','philza','ibxtoycat','wisp','hypnotizd','smallishbeans','kenadian','bigboxswe']},
+{k:'s',q:'Name a family-friendly Minecraft YouTuber',a:['dantdm','stampy','aphmau','preston','unspeakable','ldshadowlady','ssundee','popularmmos','captainsparklez','iballisticsquid','thinknoodles','jelly','sqaishey','smajor','gamingwithjen']},
+{k:'s',q:'Name a Hypixel SkyBlock island or area',a:['hub','private island','dwarven mines','crimson isle','the end','spiders den','the park','deep caverns','gold mine','crystal hollows','the barn','mushroom desert','dungeon hub','the garden','jerrys workshop','the rift','galatea','backwater bayou']},
+{k:'s',q:'Name a Hypixel SkyBlock dungeon boss',a:['necron','bonzo','scarf','the professor','thorn','livid','sadan','the watcher','maxor','storm','goldor','wither king']},
+{k:'s',q:'Name a Hypixel SkyBlock slayer boss',a:['revenant horror','tarantula broodfather','sven packmaster','voidgloom seraph','inferno demonlord','riftstalker bloodfiend']},
+{k:'s',q:'Name a famous Hypixel SkyBlock item',a:['hyperion','aspect of the end|aote','terminator','aspect of the dragons|aotd','juju shortbow|juju','midas staff','giants sword','livid dagger','bonemerang','wither blade','flower of truth','spirit scepter|spirit sceptre','necron armor','storm armor','shadow fury']},
+{k:'s',q:'Name a Hypixel SkyBlock skill',a:['mining','farming','combat','foraging','fishing','enchanting','alchemy','taming','carpentry','runecrafting','social','dungeoneering|catacombs','hunting']},
+{k:'s',q:'Name something from the Bed Wars shop',a:['wool','tnt','fireball','ender pearl','golden apple','obsidian','end stone','iron sword','diamond sword','bridge egg','shears','pickaxe','diamond armor','iron armor','chainmail armor','water bucket','invisibility potion','jump potion','speed potion','popup tower|pop up tower','bed bug','dream defender','sponge','bow','arrows','knockback stick','hardened clay|clay','wood planks','magic milk','axe','ladder','stone sword']},
+{k:'s',q:'Name a Bed Wars resource',a:['iron','gold','diamond','emerald']},
+{k:'s',q:'Name a Bed Wars team color',a:['red','blue','green','yellow','aqua','white','pink','gray|grey']},
+{k:'s',q:'Name a Bed Wars mode',a:['solo|solos','doubles','3v3v3v3|threes','4v4v4v4|fours','4v4','rush','ultimate','lucky blocks|lucky block','armed','castle','voidless','swappage','one block','dreams']},
+{k:'s',q:'Name a Hypixel Duels mode',a:['bridge','classic','sumo','uhc','skywars','op','bow','combo','boxing','nodebuff|no debuff','blitz','mega walls','parkour','bow spleef','quickdrop']},
+{k:'s',q:'Name a Hypixel rank',a:['vip','mvp','mvp plus plus','youtube|youtuber','admin','helper','moderator|mod','game master','pig','owner','staff']},
+{k:'s',q:'Name a Dream SMP location or faction',a:['lmanberg|l manberg','pogtopia','the prison|pandoras vault','the egg','las nevadas','snowchester','kinoko kingdom','manberg','new lmanberg','the syndicate','the arctic commune','the community house','eggpire']},
+{k:'s',q:'Name a Hermitcraft event or game',a:['decked out','turf wars','mayor race|mayoral race','sahara','demise','boatem','hermit challenges','convex','the button']},
+{k:'s',q:'Name a Life Series mechanic',a:['boogeyman','lives','red life|red name','soulmate|soulmates','timer','secret task|secret tasks','wild card|wildcard','sessions','yellow name','green name']},
+{k:'s',q:'Name something linked to Technoblade',a:['pigs|pig','crown','potato war','skyblock','bed wars|bedwars','technoblade never dies','blood god|blood for the blood god','minecraft monday','duel with dream|dream duel','hypixel','sleepy bois inc|sbi','the syndicate']},
+{k:'s',q:'Name a year a MINECON was held',a:['2011','2012','2013','2015','2016','2010']},
+{k:'s',q:'Name a classic server minigame',a:['bed wars|bedwars','skywars','hunger games|survival games','spleef','parkour','build battle','murder mystery','capture the flag|ctf','prison','factions','skyblock','uhc','hide and seek','tnt run','the bridge','sumo','kitpvp','egg wars','block party','dropper','lucky block','the walls']},
+{k:'s',q:'Name a streamer who beat Hardcore before Kai & Speed',a:['lacy|faze lacy','stable ronaldo','jasontheweenie']},
+{k:'s',q:'Name a Spanish-speaking Minecraft creator',a:['elrubius|rubius','vegetta777|vegetta','willyrex','auronplay','spreen','quackity','shadoune666|shadoune','mangel','alexby11','luzu','ibai','carola','roier','aldo geo','juansguarnizo|juan']},
+{k:'s',q:'Name a Minecraft speedrun category',a:['any%|any percent','random seed glitchless|rsg','set seed glitchless|ssg','all advancements|aa','any% glitchless','mcsr ranked','all achievements','pre 1.9','kill all bosses','1.16']},
+{k:'s',q:'Name an origin from Origins SMP',a:['avian','enderian','merling','blazeborn','phantom','elytrian','shulk','arachnid','feline','human']},
+{k:'s',q:'Name a game on The Hive',a:['treasure wars','hide and seek','skywars','murder mystery','deathrun|death run','survival games','just build','block drop','ground wars','capture the flag','block party','the bridge','gravity']},
+{k:'s',q:'Name a game on MCC Island',a:['parkour warrior','hole in the wall','battle box','sky battle','tgttos|to get to the other side','rocket spleef rush','dynaball','fishing']},
+{k:'s',q:'Name a British Minecraft YouTuber',a:['dantdm','stampy','tommyinnit','wilbur soot','philza','tubbo','grian','mumbo jumbo','xisuma','smajor','vikkstar123','ldshadowlady','ibxtoycat','iballisticsquid','smallishbeans','jack manifold','sqaishey','syndicate']},
+{k:'s',q:'Name a female Minecraft creator',a:['aphmau','ldshadowlady','geminitay','pearlescentmoon','falsesymmetry','stressmonster101','zombiecleo','nihachu|niki','captainpuffy|puffy','hannahxxrose','ihascupquake','jojosolos','kara corvus','valkyrae','sqaishey','gamingwithjen']},
+{k:'s',q:'Name a Minecraft YouTube group',a:['hermitcraft','dream team','team crafted','yogscast','mindcrack','the pack','sleepy bois inc|sbi','sky army','cube uhc|the cube']},
+{k:'s',q:'Name a Yogscast member',a:['lewis','simon','sjin','duncan','sips','hannah','rythian','zoey','lalna','kim']},
+{k:'s',q:'Name a Minecraft esports or event organizer',a:['noxcrew','twitch rivals','tubbo','method','umg|umg gaming','badlion','esl','mcsr ranked','keemstar','smajor']},
+{k:'s',q:'Name a Minecraft PvP tier list',a:['mctiers','pvptiers|mctiers io','subtiers','slate tiers','diamond tiers','arise tier list|arise']},
+{k:'s',q:'Name an MCTiers gamemode',a:['sword','vanilla|crystal','uhc','pot','axe','mace','smp','nethop|neth op|netherite pot']},
+{k:'s',q:'Name a PvPTiers gamemode',a:['crystal','sword','pot','uhc','axe','mace','smp','netherite']},
+{k:'s',q:'Name a famous tier list player',a:['marlowww|marlow|dangermario','itzrealme|its real me','swight','lurrn','janekv','cold','zqion320']},
+{k:'s',q:'Name a famous 1.8 PvP player',a:['technoblade','huahwi','xnestorio','danteh','stimpypvp','grapeapplesauce','vikkstar123','wallibear','sammygreen','zyph','tylarzz','mentally','suchspeed']},
+{k:'s',q:'Name an item in a crystal PvP kit',a:['end crystal','obsidian','totem of undying|totem','respawn anchor|anchor','glowstone','netherite armor','ender pearl','golden apple','enchanted golden apple','bottle o enchanting|xp bottle','netherite sword','netherite pickaxe','bow','tipped arrow','shield','cobweb','splash potion','wind charge','mace','elytra']},
+{k:'s',q:'Name an item in a Pot PvP kit',a:['splash potion of healing|health pot|pot','diamond sword','diamond armor','ender pearl','speed potion','strength potion','fire resistance potion','steak|cooked beef','golden carrot','regeneration potion']},
+{k:'s',q:'Name an item in a UHC kit',a:['golden apple','diamond sword','bow','arrows','fishing rod|rod','lava bucket','water bucket','cobweb','diamond armor','golden head','crossbow','shield','cobblestone','planks','diamond axe','diamond pickaxe']},
+{k:'s',q:'Name an item in an SMP PvP kit',a:['totem of undying|totem','netherite armor','ender pearl','golden apple','shield','netherite sword','netherite axe','cobweb','splash potion','wind charge','bow','crossbow','enchanted golden apple','mace','elytra','experience bottle|xp bottle','chorus fruit']},
+{k:'s',q:'Name an item in a Mace PvP kit',a:['mace','wind charge','ender pearl','elytra','totem of undying|totem','shield','netherite axe|axe','netherite sword|sword','golden apple','cobweb','firework rocket','netherite armor','breach mace','density mace']},
+{k:'s',q:'Name an item in a Neth Pot kit',a:['netherite armor','netherite sword','splash potion of healing|health pot','strength potion','speed potion','fire resistance potion','golden apple','ender pearl','totem of undying','netherite axe','experience bottle|xp bottle']},
+{k:'s',q:'Name an item in an Axe PvP kit',a:['axe','shield','sword','diamond armor','crossbow','bow','arrows']},
+{k:'s',q:'Name a PvP slang word',a:['gg','ez','combo','sweat|sweaty','clutch','rod','kb|knockback','cps','ping','lag','w tap','crit','pearl','pop','try hard|tryhard','juke','strafe','hit select','tank','spam','dtap|double tap','anchor','cart']},
+{k:'s',q:'Name a clicking method',a:['butterfly clicking|butterfly','jitter clicking|jitter','drag clicking|drag','normal clicking','double clicking','bolt clicking','spam clicking']},
+{k:'s',q:'Name a 1.9+ combat mechanic',a:['attack cooldown|cooldown','shield','axe disables shield|shield disable','sweeping edge|sweep','offhand','totem of undying','critical hit|crit','elytra','mace smash','wind charge','attack speed','spear lunge']},
+{k:'s',q:'Name a way to escape a PvP fight',a:['ender pearl','chorus fruit','wind charge','elytra','water','boat','pillar up|pillaring','run','totem','combat log|logging out','invisibility potion','speed potion','riptide trident','slow falling']},
+{k:'s',q:'Name a PvP trap or damage item',a:['cobweb','lava bucket|lava','tnt minecart|cart','respawn anchor|anchor','end crystal','tnt','powder snow','sweet berry bush','fire|flint and steel','bed','pointed dripstone','fire charge','splash potion of harming']},
+{k:'s',q:'Name a crystal PvP technique',a:['anchor bombing|anchoring','hit crystal|crystal hitting','pearling','surrounding|surround','cart pvp|minecart pvp','bed bombing','obi placing|obsidian placing','double hand','offhand totem','single tap','totem swap']},
+{k:'s',q:'Name a potion used in PvP',a:['healing|instant health','strength','speed|swiftness','fire resistance','regeneration','slow falling','turtle master','poison','weakness','slowness','harming','invisibility']},
+{k:'s',q:'Name a cheat that gets you banned in PvP',a:['autoclicker','reach','killaura|kill aura','aimbot|aim assist','velocity|anti kb|anti knockback','macro','xray','fly','triggerbot','esp','crystal aura','anchor aura','scaffold','timer']},
+{k:'s',q:'Name a word from tier testing',a:['tester','queue','ticket','tier','high tier|ht','low tier|lt','retired','waitlist','cooldown','first to|ft','region','evaluation','rematch','peak']},
+{k:'s',q:'Name a PvP server region',a:['na|north america','eu|europe','as|asia','au|oceania','sa|south america','me|middle east','af|africa']},
+{k:'s',q:'Name a Minecraft version PvPers argue about',a:['1.8','1.9','1.21','1.7','1.20','1.16','1.12','combat test|combat snapshots','1.17','1.19']},
+{k:'s',q:'Name a PvP duel format',a:['first to 1|ft1','first to 3|ft3','first to 5|ft5','first to 10|ft10','best of 3|bo3','best of 5|bo5','ffa|free for all','2v2','3v3','4v4','party ffa','team fight','tournament','bracket']},
+{k:'s',q:'Name an event Tubbo hosted',a:['the midoffs|midoffs|midoff|mid offs|mid off','tubbathon','champs','craftmaster live','tubnet','the land stand|land stand','red bull bootcamp|bootcamp','extreme tag','poggop','concrete overworld rebuild']},
+{k:'s',q:'Name something linked to Tubbo',a:['dream smp','tommyinnit','ranboo','bees|bee','lmanberg','tubbathon','the midoffs|midoffs|mid offs','mcc','tubnet','mustard mummies|mcc 18','champs','craftmaster live','sapnap','technoblade manhunt','the land stand','poggop','twitchcon']},
+{k:'e',d:'2026-11-25',q:'Name something crafted with cobblestone',a:['furnace','stone pickaxe','stone sword','stone axe','stone shovel','cobblestone stairs','cobblestone slab','stone hoe','cobblestone wall','lever','dispenser','piston','dropper','brewing stand','mossy cobblestone','observer','stone spear']},
+{k:'e',d:'2026-11-25',q:'Name a mob that spawns in plains biomes',a:['cow','pig','sheep','chicken','horse','zombie','creeper','skeleton','spider','enderman','slime','witch','donkey','zombie villager','bat','zombie horse']},
+{k:'m',d:'2026-11-25',q:'Name a plant you can put in a flower pot',a:['poppy|rose','dandelion','cactus','oak sapling|sapling','mushroom|red mushroom|brown mushroom','fern','dead bush','bamboo','tulip|red tulip|orange tulip|pink tulip|white tulip','blue orchid','cornflower','allium','oxeye daisy|daisy','azure bluet','lily of the valley','wither rose','birch sapling','spruce sapling','azalea','cherry sapling','flowering azalea','jungle sapling','fungus|crimson fungus|warped fungus','dark oak sapling','acacia sapling','mangrove propagule','torchflower','roots|crimson roots|warped roots','eyeblossom|open eyeblossom|closed eyeblossom','pale oak sapling']},
+{k:'m',d:'2026-11-25',q:'Name something you can use bone meal on',a:['wheat','sapling|saplings|tree','grass block|grass','carrot|carrots','potato|potatoes','beetroot|beetroots','pumpkin stem|pumpkin|pumpkin seeds','melon stem|melon|melon seeds','mushroom|red mushroom|brown mushroom','bamboo','sweet berry bush|sweet berries','cocoa|cocoa beans','short grass|tall grass|fern','sunflower','kelp','seagrass','sea pickle','moss block|moss','azalea|flowering azalea','crimson fungus|fungus|warped fungus','nylium|crimson nylium|warped nylium','glow berries|cave vines','big dripleaf|small dripleaf|dripleaf','rose bush|lilac|peony','weeping vines|twisting vines','glow lichen','mangrove propagule|mangrove leaves','pink petals','torchflower|torchflower seeds','pitcher plant|pitcher pod|pitcher crop']},
+{k:'h',d:'2026-11-25',q:'Name an item piglins stop to admire',a:['gold ingot|gold','block of gold|gold block','golden apple','raw gold','gold ore','golden helmet','golden chestplate','golden sword','golden carrot','enchanted golden apple|notch apple','golden pickaxe','golden boots','golden leggings','golden axe','nether gold ore','golden horse armor','gilded blackstone','clock','bell','glistering melon slice|glistering melon','light weighted pressure plate|gold pressure plate','deepslate gold ore','block of raw gold|raw gold block','golden shovel','golden hoe','golden spear','golden nautilus armor']},
+{k:'h',d:'2026-11-25',q:'Name a mob that takes extra damage from Impaling',a:['dolphin','squid','guardian','turtle','cod','salmon','elder guardian','pufferfish','tropical fish','axolotl','glow squid','tadpole']},
+{k:'s',d:'2026-11-25',q:'Name a Minecraft Dungeons DLC',a:['jungle awakens','creeping winter','flames of the nether','howling peaks','hidden depths','echoing void']},
+{k:'e',d:'2026-11-26',q:'Name something found in a jungle biome',a:['jungle tree|jungle log|jungle wood','parrot','vines|vine','ocelot','bamboo','melon','cocoa beans|cocoa','panda','jungle temple|jungle pyramid','jungle leaves|leaves','chicken','jungle sapling','fern','creeper','zombie','spider','skeleton','large fern','podzol','grass block|grass','enderman','witch','dandelion','poppy']},
+{k:'e',d:'2026-11-26',q:'Name a mob that drops bones',a:['skeleton','wither skeleton','stray','skeleton horse','bogged','parched']},
+{k:'m',d:'2026-11-26',q:'Name something a farmer villager sells',a:['bread','pumpkin pie','apple','cookie','cake','golden carrot','glistering melon slice|glistering melon','suspicious stew']},
+{k:'m',d:'2026-11-26',q:'Name a block that needs an iron pickaxe or better',a:['diamond ore','gold ore','redstone ore','emerald ore','diamond block|block of diamond','gold block|block of gold','emerald block|block of emerald','deepslate diamond ore','deepslate gold ore','deepslate redstone ore','deepslate emerald ore','raw gold block|block of raw gold']},
+{k:'h',d:'2026-11-26',q:'Name an item used to repair gear on an anvil',a:['iron ingot|iron','diamond|diamonds','netherite ingot|netherite','gold ingot|gold','leather','planks|wood planks|wood','cobblestone','phantom membrane','turtle scute|scute','breeze rod','armadillo scute','copper ingot|copper','blackstone','cobbled deepslate']},
+{k:'h',d:'2026-11-26',q:'Name a block a sniffer can dig in',a:['dirt','grass block|grass','moss block|moss','podzol','coarse dirt','mud','rooted dirt','muddy mangrove roots']},
+{k:'s',d:'2026-11-26',q:'Name a Minecraft Story Mode character',a:['jesse','petra','axel','olivia','lukas','reuben','ivor','gabriel|gabriel the warrior','soren','ellegaard','magnus','wither storm','radar','aiden','pama','romeo|the admin','harper','stella','jack','nurm','xara','vos','milo','cassie rose|white pumpkin','lluna','the founder|founder','otto','mevia','hadrian','torque dawg|torquedawg']},
+{k:'e',d:'2026-11-27',q:'Name something found in a swamp biome',a:['slime','witch','lily pad','vines|vine','swamp hut|witch hut','oak tree|oak log|oak','water','blue orchid','frog','clay','mushroom|red mushroom|brown mushroom','sugar cane','zombie','creeper','skeleton','spider','seagrass','oak leaves|leaves','bogged','grass block|grass','cat|black cat','dead bush','fossil|bone block','firefly bush','zombie villager','glow squid','cow','sheep','enderman','bat']},
+{k:'e',d:'2026-11-27',q:'Name something crafted with paper',a:['book','map|empty map','firework rocket|firework','cartography table','flower charge banner pattern|flower banner pattern','creeper charge banner pattern|creeper banner pattern','skull charge banner pattern|skull banner pattern','thing banner pattern|mojang banner pattern','field masoned banner pattern|bricks banner pattern','bordure indented banner pattern']},
+{k:'m',d:'2026-11-27',q:'Name a block used to build a golem or the Wither',a:['carved pumpkin|pumpkin','iron block|block of iron','snow block|snow','soul sand','wither skeleton skull|skull','jack o lantern|jack olantern','soul soil','copper block|block of copper']},
+{k:'m',d:'2026-11-27',q:'Name a food you can cook in a smoker',a:['raw beef|beef|steak','raw porkchop|porkchop','raw chicken|chicken','potato|baked potato','raw cod|cod|fish','raw salmon|salmon','raw mutton|mutton','raw rabbit|rabbit','kelp|dried kelp']},
+{k:'h',d:'2026-11-27',q:'Name a mob that gives you items without being killed',a:['chicken','sheep','cow','bee','mooshroom|mushroom cow','villager','piglin','turtle','goat','cat','armadillo','snow golem|snowman','panda','frog','sniffer','wandering trader','allay','bogged']},
+{k:'h',d:'2026-11-27',q:'Name something crafted with blaze rods or blaze powder',a:['brewing stand','eye of ender|ender eye','blaze powder','fire charge','magma cream','end rod']},
+{k:'s',d:'2026-11-27',q:'Name a Minecraft creepypasta or urban legend',a:['herobrine','entity 303','null','green steve','cave dweller','man from the fog','lick','giant alex','entity 1241|1241','rain man','nightmare steve']},
+{k:'e',d:'2026-11-28',q:'Name a type of door',a:['oak door|wooden door|oak','iron door|iron','spruce door|spruce','birch door|birch','dark oak door|dark oak','jungle door|jungle','acacia door|acacia','cherry door|cherry','mangrove door|mangrove','crimson door|crimson','warped door|warped','bamboo door|bamboo','copper door|copper','pale oak door|pale oak','exposed copper door','weathered copper door','oxidized copper door','waxed copper door']},
+{k:'e',d:'2026-11-28',q:'Name something you find in a cave',a:['stone','coal ore|coal','iron ore|iron','bat','zombie','skeleton','creeper','spider','lava','water','diamond ore|diamond|diamonds','gravel','dirt','gold ore|gold','redstone ore|redstone','copper ore|copper','lapis lazuli ore|lapis ore|lapis','deepslate','granite','diorite','andesite','cave spider','pointed dripstone|dripstone','glow lichen','mineshaft|abandoned mineshaft','dungeon|spawner|monster spawner','tuff','amethyst geode|amethyst|geode','axolotl','glow squid']},
+{k:'m',d:'2026-11-28',q:'Name a block that can hang from a ceiling',a:['lantern','chain|iron chain','hanging sign','soul lantern','pointed dripstone|dripstone|stalactite','glow berries|cave vines','spore blossom','weeping vines','bell','vines|vine','hanging roots','mangrove propagule','pale hanging moss','end rod','lever','button','glow lichen','lightning rod','copper lantern','copper chain','item frame','sculk vein','resin clump']},
+{k:'m',d:'2026-11-28',q:'Name an effect a beacon can give',a:['speed|swiftness','haste','strength','regeneration|regen','resistance','jump boost|jump|leaping']},
+{k:'h',d:'2026-11-28',q:'Name a block that TNT cannot destroy',a:['obsidian','bedrock','water','lava','crying obsidian','ender chest','anvil','enchanting table|enchantment table','netherite block|block of netherite','ancient debris','respawn anchor','end portal frame','reinforced deepslate','barrier','command block','end portal','end gateway','heavy core','structure block','trial spawner','vault','jigsaw|jigsaw block','light block|light']},
+{k:'h',d:'2026-11-28',q:'Name a mob whose drop is used in brewing',a:['blaze','ghast','spider','witch','creeper','magma cube','rabbit','phantom','pufferfish','cave spider','breeze','slime']},
+{k:'s',d:'2026-11-28',q:'Name a Minecraft Dungeons boss',a:['arch illager|archillager','redstone monstrosity','heart of ender','nameless one','corrupted cauldron','jungle abomination','wretched wraith','tempest golem','ancient guardian','vengeful heart of ender','mooshroom monstrosity','treetop whisperer','redstone golem']},
+{k:'e',d:'2026-11-29',q:'Name a type of boat',a:['oak boat|oak','spruce boat|spruce','birch boat|birch','dark oak boat|dark oak','jungle boat|jungle','acacia boat|acacia','cherry boat|cherry','mangrove boat|mangrove','bamboo raft|raft|bamboo','pale oak boat|pale oak','chest boat|boat with chest|oak boat with chest','bamboo chest raft|chest raft']},
+{k:'e',d:'2026-11-29',q:'Name something crafted with coal or charcoal',a:['torch|torches','block of coal|coal block','campfire','soul torch','fire charge','copper torch']},
+{k:'m',d:'2026-11-29',q:'Name a block that opens a menu when used',a:['chest','crafting table','furnace','enchanting table|enchantment table','anvil|chipped anvil|damaged anvil','brewing stand','hopper','barrel','shulker box','ender chest','dispenser','dropper','smithing table','blast furnace','smoker','beacon','trapped chest','loom','stonecutter','grindstone','cartography table','crafter','lectern','copper chest','command block','structure block','jigsaw|jigsaw block']},
+{k:'m',d:'2026-11-29',q:'Name a type of wall block',a:['cobblestone wall|cobblestone','stone brick wall|stone brick','mossy cobblestone wall|mossy cobblestone','brick wall|brick','nether brick wall|nether brick','sandstone wall|sandstone','andesite wall|andesite','granite wall|granite','diorite wall|diorite','mossy stone brick wall|mossy stone brick','blackstone wall|blackstone','end stone brick wall|end stone brick','red sandstone wall|red sandstone','prismarine wall|prismarine','red nether brick wall|red nether brick','cobbled deepslate wall|cobbled deepslate','deepslate brick wall|deepslate brick','polished blackstone wall|polished blackstone','polished blackstone brick wall|polished blackstone brick','polished deepslate wall|polished deepslate','deepslate tile wall|deepslate tile','mud brick wall|mud brick','tuff wall|tuff','tuff brick wall|tuff brick','polished tuff wall|polished tuff','resin brick wall|resin brick']},
+{k:'h',d:'2026-11-29',q:'Name an effect suspicious stew can give',a:['regeneration','night vision','poison','saturation','fire resistance','blindness','weakness','jump boost','wither','nausea']},
+{k:'h',d:'2026-11-29',q:'Name an item a cleric villager trades',a:['ender pearl','redstone dust|redstone','lapis lazuli|lapis','glowstone','bottle o enchanting|experience bottle|xp bottle','rotten flesh','gold ingot','nether wart','rabbits foot|rabbit foot','glass bottle','turtle scute|scute']},
+{k:'s',d:'2026-11-29',q:'Name a mob from Minecraft Earth',a:['moobloom','muddy pig','cluckshroom','jolly llama','rainbow sheep','furnace golem','glow squid','horned sheep','melon golem','skeleton wolf','tropical slime','jumbo rabbit','wooly cow','albino cow','cookie cow','umbra cow','sunset cow','midnight chicken','amber chicken','stormy chicken','spotted pig','sooty pig','inky sheep','fuzzy sheep','bone spider','lobber zombie','viler witch']},
+/*DAILY*/
+];
+const norm=s=>s.toLowerCase().replace(/&/g,' and ').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(the|a|an) /,'');
+const sing=s=>s.replace(/(ies)$/,'y').replace(/([^s])s$/,'$1');
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]==b[j-1]?0:1));p=t}}return d[b.length]}
+function match(pr,raw){
+  const g=norm(raw);if(!g)return -1;const gs=sing(g);
+  let best=-1,bd=9;
+  pr.a.forEach((ent,i)=>ent.split('|').forEach(al=>{const n=norm(al),ns=sing(n);
+    if(n==g||ns==gs){if(bd>0){best=i;bd=0}return}
+    const lim=n.length>=9?2:n.length>=5?1:0,d=Math.min(lev(g,n),lev(gs,ns));
+    if(d<=lim&&d<bd){best=i;bd=d}}));
+  return best}
+const tierOf=(i,n)=>{const f=i/n;let t=0;while(t<5&&f>=CUT[t])t++;return t};
+const label=e=>e.split('|')[0];
+const VOC=(()=>{const m=new Map();P.forEach(p=>p.a.forEach(e=>{const l=label(e);e.split('|').forEach(al=>{const k=norm(al);if(k&&!m.has(k))m.set(k,l)})}));return[...m].map(([k,l])=>({k,l}))})();
+const VSET=new Set(VOC.map(v=>v.k));
+function suggest(raw){const s=norm(raw);if(s.length<2)return[];const best=new Map();
+  for(const{k,l}of VOC){let sc=k.startsWith(s)?0:(' '+k).includes(' '+s)?1:k.includes(s)?2:9;if(sc<9&&(!best.has(l)||best.get(l)>sc))best.set(l,sc)}
+  return[...best].sort((a,b)=>a[1]-b[1]||a[0].length-b[0].length).slice(0,6).map(x=>x[0])}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ETF=(()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'})}catch(e){return null}})();
+const today=()=>{const d=new Date();if(ETF){try{const p=ETF.formatToParts(d),g=k=>p.find(x=>x.type==k).value;return g('year')+'-'+g('month')+'-'+g('day')}catch(e){}}const u=new Date(d.getTime()-5*36e5);return u.toISOString().slice(0,10)};
+function shuf(ix,r){for(let i=ix.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ix[i],ix[j]]=[ix[j],ix[i]]}return ix}
+const DN={e:'Easy',m:'Medium',h:'Hard',s:'Streamer'};
+const SPECIAL=P.findIndex(p=>p.special=='niche');
+const pool=d=>P.map((p,i)=>i).filter(i=>P[i].k==d&&i!=SPECIAL);
+const withEnd=(d,a)=>d=='s'?a.slice(0,6).concat(SPECIAL):a.slice(0,7);
+function pick(r,d,day){const fresh=pool(d).filter(i=>P[i].d==day);const rest=shuf(pool(d).filter(i=>!fresh.includes(i)),r);return withEnd(d,fresh.concat(rest))}
+function deal(df){const key='craftillion-deck-'+df,pl=pool(df),need=df=='s'?6:7;let d=(store.get(key)||[]).filter(i=>pl.includes(i));
+  if(d.length<need)d=d.concat(shuf(pl.filter(i=>!d.includes(i)),Math.random));
+  store.set(key,d.slice(need));return withEnd(df,d)}
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(typeof cloudPut=='function')cloudPut(k,v)}};
+
+
+
+const G=document.getElementById('game'),yv=document.getElementById('yv'),st=document.getElementById('status'),pin=document.getElementById('pin'),fill=document.getElementById('fill');
+const LEN=35,MAX=700;
+let S=null,tick=null,mode='daily',diff=store.get('craftillion-diff')||'m';
+const yOf=t=>64-Math.round(Math.min(t,MAX)/MAX*128);
+document.getElementById('dust').innerHTML=Array.from({length:22},(_,i)=>`<i style="left:${(i*47)%100}%;top:${60+(i*31)%45}%;animation-delay:${-(i*1.7)%14}s;animation-duration:${12+(i%5)*2}s"></i>`).join('');
+function depth(){
+  const y=S?yOf(S.total):64,f=(64-y)/128*100;
+  yv.innerHTML='<small>Y</small>'+y;
+  pin.style.top=Math.max(1.5,f)+'%';fill.style.height=f+'%';
+  st.textContent=y<=-58?'you hit bedrock.':y<=0?'deepslate. diamond country.':y<=40?'deep in the stone.':y<64?'through the topsoil.':'descending…';
+}
+const dots=i=>`<span class="dots">${[...Array(7)].map((_,k)=>`<i class="${k==i?'cur':''}" style="${k<S.res.length&&S.res[k].t>=0?'background:'+TIERS[S.res[k].t].c:''}"></i>`).join('')}</span>`;
+function start(m){
+  clearInterval(tick);mode=m;
+  document.getElementById('mDaily').classList.toggle('on',m=='daily');
+  document.getElementById('mEndless').classList.toggle('on',m=='endless');
+  const day=today();
+  document.querySelectorAll('#diffs button').forEach(b=>b.classList.toggle('on',b.dataset.d==diff));
+  if(m=='daily'){const saved=store.get('craftillion-'+day+'-'+diff);if(saved){S=saved;depth();return results()}}
+  const seed=m=='daily'?[...(day+diff)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261):(Math.random()*1e9|0);
+  S={mode:m,day,diff,qs:m=='daily'?pick(rng(seed),diff,day):deal(diff),i:0,total:0,res:[]};
+  depth();intro();
+}
+function intro(){
+  G.innerHTML=`<div class="meta"><span>${(S.mode=='daily'?'Daily dig · '+S.day:'Endless mine')+' · '+DN[S.diff||'m']}</span><span>7 prompts · ${LEN}s</span></div>
+  <p class="q">Name Minecraft things. The obvious answers barely scratch the surface.</p>
+  <p style="color:var(--mute);margin:0">${pool(S.diff).length+(S.diff=='s'?1:0)} ${DN[S.diff].toLowerCase()} prompts, dealt at random.${S.diff=='s'?' The last one is always the same question.':''} One answer each; only rare right answers dig deep. Typos are forgiven; wrong answers just cost time.</p>
+  <div class="legend">${TIERS.map(t=>`<div><span class="orb" style="color:${t.c}"></span>${t.n}<b>${t.p}</b></div>`).join('')}</div>
+  <button class="btn pri" id="bgo" type="button" style="width:100%">Start digging</button>`;
+  document.getElementById('bgo').onclick=ask;
+}
+function ask(){
+  const pr=P[S.qs[S.i]];S.left=LEN;S.done=false;
+  G.innerHTML=`<div class="meta">${dots(S.i)}<span><b>${S.total}</b> pts</span></div>
+  <p class="q">${pr.q}</p>
+  <div class="timer" id="tm"><i id="tb"></i></div>
+  <form id="f" autocomplete="off"><input id="in" aria-label="Your answer" placeholder="Type an answer" autocapitalize="off" spellcheck="false"><button class="btn pri" type="submit">Dig</button></form><div class="sugg" id="sg" aria-label="Suggestions"></div>
+  <p class="msg" id="msg"><button class="btn" id="skip" type="button" style="min-height:36px;padding:0 14px;font-size:13px">Skip</button></p><div id="rv"></div>`;
+  const inp=document.getElementById('in'),sg=document.getElementById('sg');inp.focus();
+  inp.oninput=()=>{const s=norm(inp.value),L=suggest(inp.value);sg.innerHTML=L.map(l=>{const i=l.toLowerCase().indexOf(s);return`<button type="button" data-l="${esc(l)}">${i<0?esc(l):esc(l.slice(0,i))+'<mark>'+esc(l.slice(i,i+s.length))+'</mark>'+esc(l.slice(i+s.length))}</button>`}).join('')};
+  sg.onclick=e=>{const b=e.target.closest('button');if(b){inp.value=b.dataset.l;sg.innerHTML='';submit(b.dataset.l)}};
+  document.getElementById('f').onsubmit=e=>{e.preventDefault();submit(inp.value)};
+  document.getElementById('skip').onclick=()=>finish(-1,'');
+  tick=setInterval(()=>{S.left-=.25;const tb=document.getElementById('tb');if(!tb)return;tb.style.width=Math.max(0,S.left/LEN*100)+'%';
+    document.getElementById('tm').classList.toggle('low',S.left<=6);
+    if(S.left<=0)finish(-1,'')},250);
+}
+function submit(v){
+  if(S.done||!v.trim())return;const pr=P[S.qs[S.i]];
+  if(pr.special=='niche'){const n=norm(v);return finish(/^suny(eole)?$/.test(n.replace(/ /g,''))||lev(n,'sunyeole')<=1||lev(n,'suny')<=0?-3:(match(pr,v)>=0?match(pr,v):-4),v.trim())}
+  const i=match(pr,v),msg=document.getElementById('msg'),f=document.getElementById('f');
+  if(i<0&&VSET.has(norm(v))){msg.innerHTML=`“${esc(v.trim())}” isn't on this list. Sure it's right? <button class="btn" id="claim" type="button" style="min-height:36px;padding:0 14px;font-size:13px;margin-left:6px">Count it (Iron)</button>`;document.getElementById('claim').onclick=()=>finish(-2,v.trim());document.getElementById('in').select();return}
+  if(i<0){msg.textContent=`“${v.trim()}” isn't on the list. Try another.`;f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');document.getElementById('in').select();return}
+  finish(i,v.trim());
+}
+function finish(i,v){
+  if(S.done)return;S.done=true;clearInterval(tick);
+  const pr=P[S.qs[S.i]],n=pr.a.length,t=i==-3?5:i==-4?4:pr.special&&i>=0?Math.min(3,tierOf(i,n)):i==-2?2:i<0?-1:tierOf(i,n),pts=t<0?0:TIERS[t].p,word=i<=-2?v:i<0?'':label(pr.a[i]);
+  S.total+=pts;S.res.push({q:pr.q,ans:word,t,pts});
+  document.getElementById('sg').innerHTML='';
+  depth();
+  document.getElementById('f').querySelectorAll('input,button').forEach(e=>e.disabled=true);
+  document.getElementById('msg').textContent='';
+  const rare=pr.a.slice(-3).map(label),common=pr.a.slice(0,3).map(label),c=t<0?'#7c89a3':TIERS[t].c;
+  document.getElementById('rv').innerHTML=`<div class="reveal">
+   <span class="tname" style="color:${c}">${t<0?'nothing mined':TIERS[t].n}</span>
+   <p class="word" style="color:${c};text-shadow:0 0 24px ${c}55">${t<0?'—':esc(word)}</p>${i==-2?'<p class="ans">Counted on your word</p>':i==-3?'<p class="ans">The true answer. Nobody is more niche.</p>':i==-4?'<p class="ans">Never heard of them. Respect.</p>':''}
+   <p class="plus">+${pts}</p>
+   ${pr.special?'<p class="ans">Too famous to count as niche: <b>'+common.join(', ')+'</b></p>':`<p class="ans">Most said: <b>${common.join(', ')}</b></p>
+   <p class="ans">Deep cuts: <b>${rare.join(', ')}</b></p>`}
+   <button class="btn pri" id="nx" type="button" style="margin-top:20px;width:100%">${S.i<6?'Keep digging':'See your depth'}</button></div>`;
+  const nx=document.getElementById('nx');nx.focus();
+  nx.onclick=()=>{S.i++;if(S.i<7)ask();else{if(S.mode=='daily')store.set('craftillion-'+S.day+'-'+S.diff,S);
+    if(S.mode=='endless'){const b=store.get('craftillion-best-'+S.diff)||0;if(S.total>b)store.set('craftillion-best-'+S.diff,S.total)}record(S);results()}};
+}
+function results(){
+  const y=yOf(S.total),best=store.get('craftillion-best-'+(S.diff||'m'));
+  const sq=['🟫','⬜','🟨','🟧','🟦','🟪'];
+  const share=`craftillion ${DN[S.diff||'m'].toLowerCase()} ${S.mode=='daily'?S.day:'endless'} · Y ${y} · ${S.total} pts\n`+S.res.map(r=>r.t<0?'⬛':sq[r.t]).join('');
+  G.innerHTML=`<div class="meta"><span>${(S.mode=='daily'?'Daily dig · '+S.day:'Endless mine')+' · '+DN[S.diff||'m']}</span>${S.mode=='endless'&&best?`<span>Best <b>${best}</b></span>`:''}</div>
+   <div class="total"><b>${S.total}</b><span>points</span></div>
+   <ul class="rows">${S.res.map(r=>{const c=r.t<0?'#3a4560':TIERS[r.t].c;return`<li><span class="orb" style="color:${c}"></span><span>${r.ans?esc(r.ans):'—'}<small>${r.q} · ${r.t<0?'no answer':TIERS[r.t].n}</small></span><span class="pts" style="color:${c}">+${r.pts}</span></li>`}).join('')}</ul>
+   <div class="acts"><button class="btn" id="cp" type="button">Copy result</button><button class="btn pri" id="again" type="button">${S.mode=='daily'?'Play endless':'Dig again'}</button></div>
+   <p class="note" id="cpm">${S.mode=='daily'?'New daily dig tomorrow.':'Endless runs draw 7 random prompts.'}</p>
+   <p class="note">${xpLine()}</p>
+   <p class="note">Rarity tiers are estimates of how often players name each answer, not live counts.</p>`;
+  document.getElementById('again').onclick=()=>start('endless');
+  document.getElementById('cp').onclick=async()=>{const m=document.getElementById('cpm');try{await navigator.clipboard.writeText(share);m.textContent='Copied.'}catch(e){m.textContent=share}};
+}
+document.getElementById('mDaily').onclick=()=>start('daily');
+document.getElementById('diffs').onclick=e=>{const b=e.target.closest('button');if(!b)return;diff=b.dataset.d;store.set('craftillion-diff',diff);start(mode)};
+document.getElementById('mEndless').onclick=()=>start('endless');
+start('daily');
+/* ---- accounts, stats, levels, streaks ---- */
+const fmtD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const yday=()=>{const d=new Date(today()+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)};
+const XPN=l=>Math.round(50*(l-1)+6.25*(l-1)**2);
+const MAXL=250;const lvlOf=x=>{let l=1;while(l<MAXL&&XPN(l+1)<=x)l++;return l};
+const RK=[[250,'Bedrock','bed'],[101,'Netherite','neth'],[51,'Diamond','dia'],[41,'Gold','gold'],[26,'Iron','iron'],[11,'Stone','stone'],[1,'Dirt','dirt']];
+const rank=l=>RK.find(r=>l>=r[0]);
+const chip=l=>{const r=rank(l);return `<span class="rk rk-${r[2]}">${r[1]}</span>`};
+const nextRank=l=>{const nx=RK.slice().reverse().find(r=>r[0]>l);return nx?' · '+nx[1]+' at level '+nx[0]:''};
+const blank=()=>({xp:0,games:0,dailies:0,streak:0,bestStreak:0,last:'',bestBy:{},hits:0,tops:0});
+const getStats=()=>Object.assign(blank(),store.get('craftillion-stats')||{});
+const liveStreak=st=>st.last==today()||st.last==yday()?st.streak:0;
+const myName=()=>store.get('craftillion-name')||'';
+let DB=null,UID=null,KV={},wq=Promise.resolve(),wt=null,PLAYERS=[],ACC='wait',sheetOpen=false,canWrite=true,lastXp=0,ISOWN=false;
+function cloudPut(k,v){if(!DB||!UID||!canWrite)return;KV[k]=v;clearTimeout(wt);wt=setTimeout(()=>{const body={kv:prune(KV),t:Date.now()};wq=wq.then(()=>DB.doc('data/users/'+UID+'/save').set(body)).catch(e=>{if(e&&e.code=='invalid_argument'){canWrite=false;setAcct('ro')}})},900)}
+function prune(o){const cut=fmtD(new Date(Date.now()-10*864e5)),r={};for(const k in o){const m=k.match(/^craftillion-(\d{4}-\d\d-\d\d)-/);if(m&&m[1]<cut)continue;r[k]=o[k]}return r}
+function record(R){const st=getStats();const gx=R.mode=='daily'?R.total:Math.round(R.total/2);lastXp=gx;st.xp+=gx;st.games++;st.hits+=R.res.filter(r=>r.t>=0).length;st.tops+=R.res.filter(r=>r.t==5).length;
+  st.bestBy=Object.assign({},st.bestBy,{[R.diff]:Math.max(st.bestBy[R.diff]||0,R.total)});
+  if(R.mode=='daily'){st.dailies++;if(st.last!=R.day){st.streak=st.last==yday()?st.streak+1:1;st.last=R.day}st.bestStreak=Math.max(st.bestStreak,st.streak)}
+  store.set('craftillion-stats',st);pushProfile();acctBtn()}
+function pushProfile(){if(!DB||!UID||!canWrite||!myName())return;const st=getStats();
+  const body={name:myName(),key:myName().toLowerCase(),xp:st.xp,level:lvlOf(st.xp),games:st.games,dailies:st.dailies,streak:liveStreak(st),last:st.last,bestStreak:st.bestStreak,bestBy:st.bestBy,tops:st.tops,cr:crStats(),t:Date.now()};
+  wq=wq.then(()=>DB.doc('players/'+UID).set(body)).catch(()=>{})}
+function xpLine(){const st=getStats(),l=lvlOf(st.xp);return `${lastXp?'+'+lastXp+' XP · ':''}Level ${l>=MAXL?'MAX':l} ${chip(l)} · ${st.xp>=1e9?'∞':st.xp} XP${liveStreak(st)?' · '+liveStreak(st)+'-day streak':''}`}
+function acctBtn(){const b=document.getElementById('acct');if(!b)return;const st=getStats(),s=liveStreak(st);const l=lvlOf(st.xp);b.innerHTML=esc(myName()||'Profile')+' · Lv '+(l>=MAXL?'MAX':l)+(s?' · '+s+'d':'')+' '+chip(l)}
+function setAcct(s){ACC=s;acctBtn();if(sheetOpen)renderSheet()}
+function renderSheet(){if(sheetMode=='r')return renderRanks();const el=document.getElementById('sheetc'),st=getStats(),l=lvlOf(st.xp),a=XPN(l),b=XPN(l+1),pc=l>=MAXL?100:Math.min(100,Math.round((st.xp-a)/(b-a)*100)),s=liveStreak(st);
+  const msg=ACC=='on'?'Signed in with your Claude account. Progress saves automatically and follows you to any device.':ACC=='ro'?'You can view this page but not save to it. Ask the owner to share it with you as a Contributor to sync progress.':ACC=='wait'?'Connecting to your account…':'Your progress is saved in this browser on this device.';
+  const bb=['e','m','h','s'].map(d=>`<div><b>${st.bestBy[d]||0}</b><span>Best ${DN[d]}</span></div>`).join('');
+  el.innerHTML=`<div class="meta"><span>Your profile</span><button class="btn" id="shx" type="button" style="min-height:36px;padding:0 14px;font-size:13px">Close</button></div>
+  <p class="q" style="margin:14px 0 6px">${myName()?esc(myName()):'Pick a username'}</p>
+  <p class="ans" style="margin:0">${msg}</p>
+  <form id="unf" autocomplete="off" style="margin-top:14px"><input id="un" maxlength="16" placeholder="Username (3–16 letters, numbers, _)" value="${esc(myName())}" aria-label="Username"><button class="btn pri" type="submit">Save</button></form>
+  <p class="msg" id="unm"></p>
+  <p class="h3">Level ${l}${l>=MAXL?' (max)':''} ${chip(l)}</p><div class="xpbar"><i style="width:${pc}%"></i></div><p class="ans" style="margin:0">${l>=MAXL?(st.xp>=1e9?'∞':st.xp.toLocaleString())+' XP · Max level · '+(st.xp>=1e9?'∞':(st.xp-XPN(MAXL)).toLocaleString())+' overflow XP':st.xp.toLocaleString()+' XP · '+(b-st.xp).toLocaleString()+' XP to level '+(l+1)+nextRank(l)}</p><button class="btn" id="seer" type="button" style="min-height:36px;padding:0 14px;font-size:13px;margin-top:10px">See all ranks</button>${ISOWN&&st.xp<1e9?'<button class="btn" id="maxme" type="button" style="min-height:36px;padding:0 14px;font-size:13px;margin:10px 0 0 8px">Owner: max out my rank</button>':''}
+  <div class="sgrid"><div><b>${s}</b><span>Day streak</span></div><div><b>${st.bestStreak}</b><span>Best streak</span></div><div><b>${st.games}</b><span>Games played</span></div><div><b>${st.dailies}</b><span>Daily digs</span></div><div><b>${st.hits}</b><span>Right answers</span></div><div><b>${st.tops}</b><span>One in a craftillion</span></div>${bb}</div>
+  ${crStatsHtml()}
+  ${ACC=='on'||ACC=='ro'?`<p class="h3">Leaderboard</p>${PLAYERS.length?`<ol class="lb">${PLAYERS.map((p,i)=>`<li class="${p.id==UID?'me':''}"><span>${i+1}</span><span>${esc(String(p.name||'Player'))}<small> · Lv ${(Number(p.level)||1)>=MAXL?'MAX':Number(p.level)||1} ${chip(Math.min(MAXL,Number(p.level)||1))}${p.streak&&(p.last==today()||p.last==yday())?' · '+Number(p.streak)+'d streak':''}</small></span><span class="pts">${Number(p.xp)>=1e9?'∞':Number(p.xp)||0} XP</span></li>`).join('')}</ol>`:'<p class="ans">No one on the board yet. Save a username and finish a game to be first.</p>'}`:''}`;
+  document.getElementById('shx').onclick=closeSheet;
+  const se=document.getElementById('seer');if(se)se.onclick=()=>{sheetMode='r';renderSheet()};
+  const mx=document.getElementById('maxme');if(mx)mx.onclick=()=>{const s2=getStats();s2.xp=1e9;store.set('craftillion-stats',s2);pushProfile();acctBtn();renderSheet()};
+  document.getElementById('unf').onsubmit=async e=>{e.preventDefault();const v=document.getElementById('un').value.trim(),m=document.getElementById('unm');
+    if(!/^[A-Za-z0-9_]{3,16}$/.test(v)){m.textContent='Use 3 to 16 letters, numbers or underscores.';return}
+    if(DB&&canWrite){try{const q=await DB.collection('players').where('key','==',v.toLowerCase()).limit(3).get();if(q.docs.some(d=>d.id!=UID)){m.textContent='That username is taken. Try another.';return}}catch(err){}}
+    store.set('craftillion-name',v);pushProfile();acctBtn();renderSheet();document.getElementById('unm').textContent=ACC=='on'?'Saved.':'Saved on this device.'};
+}
+function renderRanks(){const el=document.getElementById('sheetc'),l=lvlOf(getStats().xp),rows=RK.slice().reverse();
+  el.innerHTML=`<div class="meta"><span>Ranks</span><button class="btn" id="shx" type="button" style="min-height:36px;padding:0 14px;font-size:13px">Close</button></div>
+  <p class="q" style="margin:14px 0 6px">From Dirt to Bedrock</p><p class="ans" style="margin:0">You are level ${l>=MAXL?'250 (max)':l} ${chip(l)} · ${getStats().xp>=1e9?'∞':getStats().xp.toLocaleString()} XP</p>
+  <ol class="ranks">${rows.map((r,i)=>{const hi=rows[i+1]?rows[i+1][0]-1:null,cur=l>=r[0]&&(!hi||l<=hi),need=XPN(r[0]);return `<li class="${cur?'me':''}"><span class="rk rk-${r[2]} big">${r[1]}</span><span>Level ${r[0]}${hi?'–'+hi:' (max level)'}<small>${need?need.toLocaleString()+' XP to reach':'Where everyone starts'}</small></span>${cur?'<b>You</b>':''}</li>`}).join('')}</ol>
+  <p class="h3">How to earn XP</p><ul class="ans" style="padding-left:18px;margin:6px 0 0"><li>Craftillion daily dig: 1 XP for every point you score.</li><li>Craftillion endless: half XP (1 XP for every 2 points).</li><li>Daily Craftle win: 25 XP for each guess left, plus 25 (up to 200).</li><li>Unlimited Craftle win: 10 XP for each guess left, plus 10 (up to 80).</li></ul>
+  <button class="btn" id="tomep" type="button" style="margin-top:16px">Back to profile</button>`;
+  document.getElementById('shx').onclick=closeSheet;document.getElementById('tomep').onclick=()=>{sheetMode='p';renderSheet()}}
+let sheetMode='p';
+function openSheet(m){sheetMode=m=='r'?'r':'p';sheetOpen=true;document.getElementById('sheet').hidden=false;renderSheet()}
+function closeSheet(){sheetOpen=false;document.getElementById('sheet').hidden=true}
+document.getElementById('acct').onclick=()=>openSheet('p');
+document.getElementById('info').onclick=()=>openSheet('r');
+document.getElementById('sheet').onclick=e=>{if(e.target.id=='sheet')closeSheet()};
+acctBtn();
+(async()=>{try{
+  const cu=n=>window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null);
+  const [u,db]=await Promise.all([cu('user'),cu('db')]);
+  if(!u||!db)return setAcct('off');
+  const id=await u.id();if(!id)return setAcct('off');
+  DB=db;UID=id;try{ISOWN=!!(await u.isOwner())}catch(e){}
+  const local={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('craftillion-'))local[k]=store.get(k)}
+  const snap=await DB.doc('data/users/'+id+'/save').get();
+  const remote=snap.exists?((snap.data()||{}).kv||{}):{};
+  const merged=Object.assign({},local,remote);
+  const ls=local['craftillion-stats'],rs=remote['craftillion-stats'];
+  if(ls&&rs&&(ls.xp||0)>(rs.xp||0))merged['craftillion-stats']=ls;
+  if(local['craftillion-name']&&!remote['craftillion-name'])merged['craftillion-name']=local['craftillion-name'];
+  for(const k in merged){try{localStorage.setItem(k,JSON.stringify(merged[k]))}catch(e){}}
+  KV=merged;setAcct('on');
+  if(JSON.stringify(prune(merged))!=JSON.stringify(remote))cloudPut('craftillion-sync',Date.now());
+  DB.collection('players').orderBy('xp','desc').limit(25).onSnapshot(s=>{PLAYERS=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(sheetOpen)renderSheet()},()=>{});
+  diff=store.get('craftillion-diff')||diff;
+  if(S&&!S.res.length&&S.left===undefined)start(mode);
+  if(CR&&crMode=='daily'&&!CR.g.length){CR=null;setGame(store.get('craftillion-game')||'cl')}
+  pushProfile();
+}catch(e){setAcct(DB?'ro':'off')}})();
+
+/* ---- Craftle ---- */
+const IT={P:['Oak planks','plank'],S:['Stick','stick'],C:['Cobblestone','cobble'],T:['Stone','stone'],I:['Iron ingot','ingot','#d8dde3','#9aa3ad'],G:['Gold ingot','ingot','#f6d55c','#c9962b'],D:['Diamond','gem','#7ff0e6','#2bb3a8'],R:['Redstone dust','dust','#e8342c','#8f1410'],K:['Coal','coal'],Y:['String','string'],L:['Leather','leather'],F:['Flint','flint'],E:['Feather','feather'],A:['Glass','glass'],W:['White wool','wool'],N:['Sand','sand'],U:['Gunpowder','dust','#6b7078','#3a3d42'],H:['Wheat','wheat'],Q:['Paper','paper']};
+const RC=[['Crafting table',['PP','PP']],['Chest',['PPP','P.P','PPP']],['Furnace',['CCC','C.C','CCC']],['Stick',['P','P']],['Torch',['K','S']],
+['Wooden pickaxe',['PPP','.S.','.S.']],['Stone pickaxe',['CCC','.S.','.S.']],['Iron pickaxe',['III','.S.','.S.']],['Golden pickaxe',['GGG','.S.','.S.']],['Diamond pickaxe',['DDD','.S.','.S.']],
+['Wooden sword',['P','P','S']],['Stone sword',['C','C','S']],['Iron sword',['I','I','S']],['Golden sword',['G','G','S']],['Diamond sword',['D','D','S']],
+['Wooden axe',['PP','PS','.S']],['Stone axe',['CC','CS','.S']],['Iron axe',['II','IS','.S']],['Golden axe',['GG','GS','.S']],['Diamond axe',['DD','DS','.S']],
+['Wooden shovel',['P','S','S']],['Stone shovel',['C','S','S']],['Iron shovel',['I','S','S']],['Golden shovel',['G','S','S']],['Diamond shovel',['D','S','S']],
+['Wooden hoe',['PP','.S','.S']],['Stone hoe',['CC','.S','.S']],['Iron hoe',['II','.S','.S']],['Golden hoe',['GG','.S','.S']],['Diamond hoe',['DD','.S','.S']],
+['Bow',['.SY','S.Y','.SY']],['Fishing rod',['..S','.SY','S.Y']],['Arrow',['F','S','E']],['Bucket',['I.I','.I.']],['Shears',['.I','I.']],['Compass',['.I.','IRI','.I.']],['Clock',['.G.','GRG','.G.']],
+['Iron helmet',['III','I.I']],['Iron chestplate',['I.I','III','III']],['Iron leggings',['III','I.I','I.I']],['Iron boots',['I.I','I.I']],
+['Golden helmet',['GGG','G.G']],['Golden chestplate',['G.G','GGG','GGG']],['Golden leggings',['GGG','G.G','G.G']],['Golden boots',['G.G','G.G']],
+['Diamond helmet',['DDD','D.D']],['Diamond chestplate',['D.D','DDD','DDD']],['Diamond leggings',['DDD','D.D','D.D']],['Diamond boots',['D.D','D.D']],
+['Leather cap',['LLL','L.L']],['Leather tunic',['L.L','LLL','LLL']],['Leather pants',['LLL','L.L','L.L']],['Leather boots',['L.L','L.L']],
+['Glass pane',['AAA','AAA']],['Glass bottle',['A.A','.A.']],['Bed',['WWW','PPP']],['Painting',['SSS','SWS','SSS']],['Item frame',['SSS','SLS','SSS']],
+['Oak sign',['PPP','PPP','.S.']],['Ladder',['S.S','SSS','S.S']],['Oak fence',['PSP','PSP']],['Oak fence gate',['SPS','SPS']],['Oak door',['PP','PP','PP']],['Oak trapdoor',['PPP','PPP']],
+['Oak boat',['P.P','PPP']],['Bowl',['P.P','.P.']],['Oak pressure plate',['PP']],['Stone pressure plate',['TT']],['Light weighted pressure plate',['GG']],['Heavy weighted pressure plate',['II']],
+['Lever',['S','C']],['Redstone torch',['R','S']],['Piston',['PPP','CIC','CRC']],['Dropper',['CCC','C.C','CRC']],['Rail',['I.I','ISI','I.I']],['Powered rail',['G.G','GSG','GRG']],['Minecart',['I.I','III']],['TNT',['UNU','NUN','UNU']],
+['Stone bricks',['TT','TT']],['Sandstone',['NN','NN']],['Stone slab',['TTT']],['Oak slab',['PPP']],['Cobblestone wall',['CCC','CCC']],['Cobblestone stairs',['C..','CC.','CCC']],['Oak stairs',['P..','PP.','PPP']],['Stone stairs',['T..','TT.','TTT']],
+['Block of iron',['III','III','III']],['Block of gold',['GGG','GGG','GGG']],['Block of diamond',['DDD','DDD','DDD']],['Block of coal',['KKK','KKK','KKK']],['Block of redstone',['RRR','RRR','RRR']],['Hay bale',['HHH','HHH','HHH']],
+['Iron bars',['III','III']],['Cauldron',['I.I','I.I','III']],['Bread',['HHH']],['Jukebox',['PPP','PDP','PPP']],['Note block',['PPP','PRP','PPP']],['Tripwire hook',['I','S','P']],['Shield',['PIP','PPP','.P.']],
+['White wool',['YY','YY']],['White carpet',['WW']],['White banner',['WWW','WWW','.S.']],['Stonecutter',['.I.','TTT']],['Fletching table',['FF','PP','PP']],['Smithing table',['II','PP','PP']],['Cartography table',['QQ','PP','PP']],['Loom',['YY','PP']],
+['Iron trapdoor',['II','II']],['Iron door',['II','II','II']]];
+function places(rows){const out=[],vs=[rows],m=rows.map(r=>[...r].reverse().join(''));if(m.join()!=rows.join())vs.push(m);
+  for(const v of vs){const h=v.length,w=v[0].length;for(let dy=0;dy<=3-h;dy++)for(let dx=0;dx<=3-w;dx++){const g=Array(9).fill(null);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=v[y][x];if(c!='.')g[(y+dy)*3+x+dx]=c}out.push(g)}}return out}
+const PL=RC.map(r=>places(r[1]));
+const same=(a,b)=>a.every((v,i)=>(v||null)===(b[i]||null));
+const makes=g=>RC.findIndex((r,i)=>PL[i].some(p=>same(p,g)));
+function grade(g,t){let best=PL[t][0],bs=-1;
+  for(const p of PL[t]){let s=0;const rem={};for(let i=0;i<9;i++){if(g[i]&&g[i]===p[i])s+=10;else if(p[i])rem[p[i]]=(rem[p[i]]||0)+1}
+    for(let i=0;i<9;i++)if(g[i]&&g[i]!==p[i]&&rem[g[i]]){rem[g[i]]--;s++}if(s>bs){bs=s;best=p}}
+  const res=Array(9).fill(''),rem={};for(let i=0;i<9;i++)if(best[i]&&g[i]!==best[i])rem[best[i]]=(rem[best[i]]||0)+1;
+  for(let i=0;i<9;i++)if(g[i]&&g[i]===best[i])res[i]='g';
+  for(let i=0;i<9;i++){if(!g[i]||res[i])continue;if(rem[g[i]]){rem[g[i]]--;res[i]='o'}else res[i]='x'}return res}
+function ic(k){const d=IT[k];if(!d)return'';const t=d[1],px=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;let s='';
+  if(t=='plank')s=px(1,1,14,14,'#b8874f')+px(1,4,14,1,'#8f6535')+px(1,8,14,1,'#8f6535')+px(1,12,14,1,'#8f6535')+px(5,2,1,2,'#9b7040')+px(10,6,1,2,'#9b7040')+px(3,10,1,2,'#9b7040');
+  else if(t=='stick')for(let i=0;i<9;i++)s+=px(3+i,12-i,2,2,i%2?'#6e4524':'#8a5a2b');
+  else if(t=='cobble')s=px(1,1,14,14,'#8a8f96')+px(2,2,5,4,'#a8adb3')+px(9,3,5,3,'#6d7278')+px(3,8,4,5,'#6d7278')+px(9,9,5,4,'#a8adb3')+px(7,6,2,3,'#5c6066');
+  else if(t=='stone')s=px(1,1,14,14,'#9aa0a6')+px(3,4,2,1,'#83898f')+px(9,3,3,1,'#83898f')+px(5,9,3,1,'#83898f')+px(11,11,2,1,'#83898f');
+  else if(t=='ingot')s=`<polygon points="2,11 5,6 14,6 11,11" fill="${d[2]}"/><polygon points="2,11 11,11 11,13 2,13" fill="${d[3]}"/><polygon points="11,11 14,6 14,8 11,13" fill="${d[3]}"/>`+px(6,7,4,1,'#ffffff88');
+  else if(t=='gem')s=`<polygon points="8,2 14,7 8,14 2,7" fill="${d[2]}"/><polygon points="8,2 14,7 8,8 2,7" fill="#ffffff55"/><polygon points="8,8 14,7 8,14" fill="${d[3]}"/>`;
+  else if(t=='dust')s=px(4,10,8,3,d[3])+px(5,8,6,3,d[2])+px(7,6,2,2,d[2])+px(3,12,2,1,d[2])+px(11,11,2,1,d[2])+px(6,9,1,1,'#ffffff66');
+  else if(t=='coal')s=px(3,4,10,9,'#2a2d33')+px(4,3,6,1,'#2a2d33')+px(5,6,2,2,'#5b6068')+px(9,9,2,1,'#5b6068')+px(10,5,1,1,'#5b6068');
+  else if(t=='string')s=`<polyline points="2,12 5,8 8,11 11,6 14,4" fill="none" stroke="#eef0f2" stroke-width="1.5"/>`;
+  else if(t=='leather')s=`<polygon points="3,3 13,3 14,7 12,13 4,13 2,7" fill="#9a5b34"/>`+px(5,6,6,1,'#7a4424')+px(6,9,4,1,'#7a4424');
+  else if(t=='flint')s=`<polygon points="5,2 12,5 13,12 7,14 3,9" fill="#3d4046"/><polygon points="5,2 12,5 8,7" fill="#5b6068"/>`;
+  else if(t=='feather')s=`<path d="M3 13 L13 3 C14 7 11 11 6 12 Z" fill="#eef0f2"/><line x1="3" y1="13" x2="12" y2="4" stroke="#b9bec6" stroke-width="1"/>`;
+  else if(t=='glass')s=`<rect x="1.5" y="1.5" width="13" height="13" fill="#bfe8ff22" stroke="#cdeefe" stroke-width="1"/>`+px(4,4,1,3,'#ffffffaa')+px(5,3,2,1,'#ffffffaa');
+  else if(t=='wool')s=px(1,1,14,14,'#e9ecef')+px(3,3,3,2,'#d3d7dc')+px(9,6,4,2,'#d3d7dc')+px(4,10,3,2,'#d3d7dc');
+  else if(t=='sand')s=px(1,1,14,14,'#e3cf96')+px(3,3,1,1,'#c9b27a')+px(8,5,1,1,'#c9b27a')+px(12,9,1,1,'#c9b27a')+px(5,11,1,1,'#c9b27a')+px(10,13,1,1,'#f2e3b5');
+  else if(t=='wheat')s=px(7,8,2,7,'#a8842c')+px(5,9,1,2,'#a8842c')+px(6,11,1,4,'#a8842c')+px(10,9,1,2,'#a8842c')+px(9,11,1,4,'#a8842c')+px(7,2,2,6,'#e3bf4f')+px(7,1,1,1,'#f4dc84')+px(7,3,1,1,'#b88a26')+px(8,5,1,1,'#b88a26')+px(3,4,2,5,'#e3bf4f')+px(3,3,1,1,'#f4dc84')+px(4,5,1,1,'#b88a26')+px(3,7,1,1,'#b88a26')+px(11,4,2,5,'#e3bf4f')+px(12,3,1,1,'#f4dc84')+px(11,6,1,1,'#b88a26')+px(12,8,1,1,'#b88a26')+px(6,11,4,1,'#6e4f17');
+  else if(t=='paper')s=px(3,2,10,12,'#f1f2ee')+px(11,2,2,2,'#cfd2cc')+px(5,5,6,1,'#cfd2cc')+px(5,8,6,1,'#cfd2cc')+px(5,11,4,1,'#cfd2cc');
+  return `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`}
+let CR=null,crSel=null,crMode='daily',crMsg='';
+const crKey=()=>'craftillion-'+today()+'-cr';
+const crBlank=()=>({played:0,wins:0,streak:0,best:0,last:'',dist:[0,0,0,0,0,0,0,0],free:0});
+const crStats=()=>Object.assign(crBlank(),store.get('craftillion-crstats')||{});
+function crStart(m){crMode=m;document.querySelectorAll('#crmode button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));crSel=null;crMsg='';
+  const pool=RC.map((r,i)=>i).filter(i=>RC[i][0]!='Stick');
+  if(m=='daily'){const s=store.get(crKey());if(s&&s.cur){CR=s}else{const r=rng([...('cr'+today())].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261));CR={t:pool[Math.floor(r()*pool.length)],g:[],cur:Array(9).fill(null),done:false,won:false,day:today()}}}
+  else CR={t:pool[Math.floor(Math.random()*pool.length)],g:[],cur:Array(9).fill(null),done:false,won:false};
+  crRender()}
+function crSave(){if(crMode=='daily')store.set(crKey(),CR)}
+function crRender(){const el=document.getElementById('crcard');if(!el||!CR)return;const n=CR.g.length,last=CR.g[n-1];
+  document.getElementById('crleft').innerHTML='<small>guesses</small>'+(8-n);
+  document.getElementById('crstatus').textContent=CR.done?(CR.won?'crafted it in '+n+'.':'out of guesses.'):'craft the secret item.';
+  const lastMk=last?makes(last.g):-1;
+  const out=CR.done?esc(RC[CR.t][0]):'?';
+  const cells=CR.cur.map((k,i)=>`<button type="button" class="cell ${CR.done&&last?last.res[i]:''}" data-i="${i}" aria-label="Slot ${i+1}${k?': '+IT[k][0]:''}">${k?ic(k):''}</button>`).join('');
+  const kn={};CR.g.forEach(h=>h.g.forEach((k,i)=>{if(!k)return;const r=h.res[i],o=kn[k];if(r=='g'||(r=='o'&&o!='g')||(r=='x'&&!o))kn[k]=r}));
+  const inv=Object.keys(IT).map(k=>`<button type="button" data-k="${k}" class="${crSel==k?'sel':''} ${kn[k]?'i'+kn[k]:''}" aria-label="${IT[k][0]}${kn[k]=='x'?', not in the recipe':kn[k]=='g'?', in the recipe':kn[k]=='o'?', in the recipe':''}">${ic(k)}<span>${IT[k][0]}</span></button>`).join('')+`<button type="button" data-k="erase" class="${crSel=='erase'?'sel':''}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="#7c89a3" stroke-width="2"/></svg><span>Eraser</span></button>`;
+  const hist=CR.g.map((h,j)=>{const mk=makes(h.g);return `<div class="gb"><div class="mini">${h.g.map((k,i)=>`<i class="${h.res[i]}">${k?ic(k):''}</i>`).join('')}</div><small>${j+1}${mk>=0?' · makes '+esc(RC[mk][0].toLowerCase()):''}</small></div>`}).join('');
+  const st=crStats();
+  el.innerHTML=`<div class="meta"><span>${crMode=='daily'?'Daily craftle · '+today():'Unlimited craftle'}</span><span>Guess <b>${Math.min(n+(CR.done?0:1),8)}</b>/8</span></div>
+  ${hist&&!CR.done?`<div class="hist">${hist}</div>`:''}
+  <div class="crwrap"><div class="cgrid" id="cgrid">${cells}</div><div class="arrow" aria-hidden="true">→</div><div class="out">${out}</div></div>
+  <p class="msg" id="crmsg" style="text-align:center">${esc(crMsg||(CR.done?'':n?'Green: right spot. Orange: in the recipe, wrong spot. Gray: not in it.':'Pick an ingredient below, then tap the grid. Every guess must be a real recipe, and it can sit anywhere in the grid.'))}</p>
+  ${CR.done?`<div class="acts"><button class="btn" id="crcp" type="button">Copy result</button><button class="btn pri" id="crnew" type="button">${crMode=='daily'?'Play unlimited':'New recipe'}</button></div><p class="note" id="crcpm">${crMode=='daily'?'New daily craftle tomorrow. Streak: '+st.streak+' · Wins: '+st.wins+'/'+st.played:'Unlimited wins: '+st.free}</p>`
+   :`<div class="acts"><button class="btn" id="crclr" type="button">Clear grid</button><button class="btn pri" id="crgo" type="button">Craft</button></div><div class="inv" id="inv">${inv}</div>`}
+  ${hist&&CR.done?`<div class="hist">${hist}</div>`:''}`;
+  if(!CR.done){
+    document.getElementById('inv').onclick=e=>{const b=e.target.closest('button');if(!b)return;crSel=crSel==b.dataset.k?null:b.dataset.k;crMsg='';crRender()};
+    document.getElementById('cgrid').onclick=e=>{const b=e.target.closest('.cell');if(!b)return;const i=+b.dataset.i;
+      if(!crSel||crSel=='erase')CR.cur[i]=null;else CR.cur[i]=CR.cur[i]===crSel?null:crSel;crMsg='';crSave();crRender()};
+    document.getElementById('crclr').onclick=()=>{CR.cur=Array(9).fill(null);crMsg='';crSave();crRender()};
+    document.getElementById('crgo').onclick=crCraft;
+  }else{
+    document.getElementById('crnew').onclick=()=>crStart('free');
+    document.getElementById('crcp').onclick=async()=>{const m=document.getElementById('crcpm'),sq={g:'🟩',o:'🟧',x:'⬛','':'⬜'};
+      const txt=`craftle ${crMode=='daily'?today():'unlimited'} ${CR.won?CR.g.length:'X'}/8\n`+CR.g.map(h=>h.res.map(r=>sq[r]).join('')).join('\n');
+      try{await navigator.clipboard.writeText(txt);m.textContent='Copied.'}catch(e){m.textContent=txt}};
+  }}
+function crCraft(){const g=CR.cur.slice();if(!g.some(Boolean)){crMsg='Place at least one ingredient first.';return crRender()}
+  if(CR.g.some(h=>same(h.g,g))){crMsg='You already tried that exact grid.';return crRender()}
+  if(makes(g)<0){crMsg='That is not a real recipe, so it does not count as a guess. Every guess has to craft an actual item.';return crRender()}
+  const win=PL[CR.t].some(p=>same(p,g)),res=win?g.map(k=>k?'g':''):grade(g,CR.t);
+  CR.g.push({g,res});const mk=makes(g);
+  crMsg=win?'':mk>=0?'That crafts '+RC[mk][0].toLowerCase()+', but not the secret item.':'';
+  if(win||CR.g.length>=8){CR.done=true;CR.won=win;crMsg=win?'You crafted '+RC[CR.t][0]+'!':'The secret item was '+RC[CR.t][0]+'.';crFinish()}
+  if(!CR.done)CR.cur=Array(9).fill(null);
+  crSave();crRender()}
+function crFinish(){const st=crStats(),n=CR.g.length;
+  if(crMode=='daily'){st.played++;if(CR.won){st.wins++;st.dist[n-1]++;st.streak=st.last==yday()?st.streak+1:1;st.last=today();st.best=Math.max(st.best,st.streak)}else st.streak=0}
+  else if(CR.won)st.free++;
+  store.set('craftillion-crstats',st);
+  if(CR.won){const x=(9-n)*(crMode=='daily'?25:10),s2=getStats();s2.xp+=x;lastXp=x;store.set('craftillion-stats',s2);pushProfile();acctBtn()}}
+function crStatsHtml(){const c=crStats(),mx=Math.max(1,...c.dist),live=c.last==today()||c.last==yday()?c.streak:0;
+  return `<p class="h3">Craftle</p><div class="sgrid"><div><b>${c.played}</b><span>Daily played</span></div><div><b>${c.played?Math.round(c.wins/c.played*100):0}%</b><span>Win rate</span></div><div><b>${live}</b><span>Win streak</span></div><div><b>${c.best}</b><span>Best streak</span></div><div><b>${c.free}</b><span>Unlimited wins</span></div></div>
+  <div class="dist">${c.dist.map((v,i)=>`<div><b>${i+1}</b><span style="width:${Math.max(8,v/mx*100)}%">${v}</span></div>`).join('')}</div>`}
+function setGame(g){document.body.classList.toggle('g-cr',g=='cr');document.querySelectorAll('#games button').forEach(b=>b.classList.toggle('on',b.dataset.g==g));store.set('craftillion-game',g);if(g=='cr'&&!CR)crStart('daily')}
+document.getElementById('games').onclick=e=>{const b=e.target.closest('button');if(b)setGame(b.dataset.g)};
+document.getElementById('crmode').onclick=e=>{const b=e.target.closest('button');if(b)crStart(b.dataset.m)};
+setGame(store.get('craftillion-game')||'cl');
+
+}
+</script>
+</body>
+</html>
