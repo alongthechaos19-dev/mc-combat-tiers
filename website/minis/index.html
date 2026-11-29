@@ -696,29 +696,60 @@ function record(R){const st=getStats();const gx=R.mode=='daily'?R.total:Math.rou
   st.bestBy=Object.assign({},st.bestBy,{[R.diff]:Math.max(st.bestBy[R.diff]||0,R.total)});
   if(R.mode=='daily'){st.dailies++;if(st.last!=R.day){st.streak=st.last==yday()?st.streak+1:1;st.last=R.day}st.bestStreak=Math.max(st.bestStreak,st.streak)}
   store.set('craftillion-stats',st);pushProfile();acctBtn()}
-function pushProfile(){if(!DB||!UID||!canWrite||!myName())return;const st=getStats();
+/* Shared leaderboard on the MC Combat Tiers server (used when this isn't running as a Claude artifact).
+   This browser gets a random id + secret; the username is claimed once and can't be changed. */
+const MINIS_API='https://mc-combat-tiers-bot.alongthechaos19.workers.dev/api/minis';
+let WEB=null,NAMEMSG='',boardAt=0;
+const rid=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const webApi=(path,extra)=>fetch(MINIS_API+'/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({id:WEB.id,secret:WEB.secret},extra||{}))}).then(r=>r.json());
+function pullBoard(){if(!WEB)return;boardAt=Date.now();fetch(MINIS_API+'/players',{cache:'no-store'}).then(r=>r.json()).then(d=>{PLAYERS=d.players||[];if(sheetOpen)renderSheet()}).catch(()=>{})}
+async function initWeb(){try{
+  let me=null;try{me=JSON.parse(localStorage.getItem('mcct-minis-me'))}catch(e){}
+  if(!me||!me.id||!me.secret){me={id:rid(),secret:rid()+rid()};try{localStorage.setItem('mcct-minis-me',JSON.stringify(me))}catch(e){}}
+  WEB=me;UID=me.id;
+  const r=await webApi('me');if(r.error)throw new Error(r.error);
+  if(r.name)store.set('craftillion-name',r.name);
+  else if(myName()){const c=await webApi('name',{name:myName()});if(!c.name){try{localStorage.removeItem('craftillion-name')}catch(e){}NAMEMSG='Someone already has the name you used before. Pick a new one.'}}
+  setAcct('web');pullBoard();pushProfile();
+  setInterval(()=>{if(sheetOpen)pullBoard()},30000);
+}catch(e){WEB=null;UID=null;setAcct('off')}}
+function pushProfile(){
+  if(WEB){if(!myName())return;const st=getStats();
+    const profile={xp:st.xp,level:lvlOf(st.xp),games:st.games,dailies:st.dailies,streak:liveStreak(st),last:st.last,bestStreak:st.bestStreak,bestBy:st.bestBy,tops:st.tops,cr:crStats()};
+    wq=wq.then(()=>webApi('profile',{profile})).then(()=>{if(sheetOpen)pullBoard()}).catch(()=>{});return}
+  if(!DB||!UID||!canWrite||!myName())return;const st=getStats();
   const body={name:myName(),key:myName().toLowerCase(),xp:st.xp,level:lvlOf(st.xp),games:st.games,dailies:st.dailies,streak:liveStreak(st),last:st.last,bestStreak:st.bestStreak,bestBy:st.bestBy,tops:st.tops,cr:crStats(),t:Date.now()};
   wq=wq.then(()=>DB.doc('players/'+UID).set(body)).catch(()=>{})}
 function xpLine(){const st=getStats(),l=lvlOf(st.xp);return `${lastXp?'+'+lastXp+' XP · ':''}Level ${l>=MAXL?'MAX':l} ${chip(l)} · ${st.xp>=1e9?'∞':st.xp} XP${liveStreak(st)?' · '+liveStreak(st)+'-day streak':''}`}
 function acctBtn(){const b=document.getElementById('acct');if(!b)return;const st=getStats(),s=liveStreak(st);const l=lvlOf(st.xp);b.innerHTML=esc(myName()||'Profile')+' · Lv '+(l>=MAXL?'MAX':l)+(s?' · '+s+'d':'')+' '+chip(l)}
 function setAcct(s){ACC=s;acctBtn();if(sheetOpen)renderSheet()}
 function renderSheet(){if(sheetMode=='r')return renderRanks();const el=document.getElementById('sheetc'),st=getStats(),l=lvlOf(st.xp),a=XPN(l),b=XPN(l+1),pc=l>=MAXL?100:Math.min(100,Math.round((st.xp-a)/(b-a)*100)),s=liveStreak(st);
-  const msg=ACC=='on'?'Signed in with your Claude account. Progress saves automatically and follows you to any device.':ACC=='ro'?'You can view this page but not save to it. Ask the owner to share it with you as a Contributor to sync progress.':ACC=='wait'?'Connecting to your account…':'Your progress is saved in this browser on this device.';
+  const msg=ACC=='on'?'Signed in with your Claude account. Progress saves automatically and follows you to any device.':ACC=='ro'?'You can view this page but not save to it. Ask the owner to share it with you as a Contributor to sync progress.':ACC=='wait'?'Connecting to your account…':ACC=='web'?'Your progress is saved in this browser, and your XP shows on the shared leaderboard. Clearing your browser data loses your progress and username.':'Your progress is saved in this browser on this device. The leaderboard is offline right now.';
   const bb=['e','m','h','s'].map(d=>`<div><b>${st.bestBy[d]||0}</b><span>Best ${DN[d]}</span></div>`).join('');
   el.innerHTML=`<div class="meta"><span>Your profile</span><button class="btn" id="shx" type="button" style="min-height:36px;padding:0 14px;font-size:13px">Close</button></div>
   <p class="q" style="margin:14px 0 6px">${myName()?esc(myName()):'Pick a username'}</p>
   <p class="ans" style="margin:0">${msg}</p>
-  <form id="unf" autocomplete="off" style="margin-top:14px"><input id="un" maxlength="16" placeholder="Username (3–16 letters, numbers, _)" value="${esc(myName())}" aria-label="Username"><button class="btn pri" type="submit">Save</button></form>
-  <p class="msg" id="unm"></p>
+  ${myName()?`<p class="ans" style="margin:8px 0 0">Usernames are set once and can't be changed.</p>`
+    :ACC=='wait'?''
+    :ACC=='off'?`<p class="ans" style="margin:8px 0 0">Connect to the internet to pick your username.</p>`
+    :`<form id="unf" autocomplete="off" style="margin-top:14px"><input id="un" maxlength="16" placeholder="Username (3–16 letters, numbers, _)" aria-label="Username"><button class="btn pri" type="submit">Save</button></form>
+  <p class="ans" style="margin:6px 0 0">Choose carefully: you can only pick your username once.</p>`}
+  <p class="msg" id="unm">${esc(NAMEMSG)}</p>
   <p class="h3">Level ${l}${l>=MAXL?' (max)':''} ${chip(l)}</p><div class="xpbar"><i style="width:${pc}%"></i></div><p class="ans" style="margin:0">${l>=MAXL?(st.xp>=1e9?'∞':st.xp.toLocaleString())+' XP · Max level · '+(st.xp>=1e9?'∞':(st.xp-XPN(MAXL)).toLocaleString())+' overflow XP':st.xp.toLocaleString()+' XP · '+(b-st.xp).toLocaleString()+' XP to level '+(l+1)+nextRank(l)}</p><button class="btn" id="seer" type="button" style="min-height:36px;padding:0 14px;font-size:13px;margin-top:10px">See all ranks</button>${ISOWN&&st.xp<1e9?'<button class="btn" id="maxme" type="button" style="min-height:36px;padding:0 14px;font-size:13px;margin:10px 0 0 8px">Owner: max out my rank</button>':''}
   <div class="sgrid"><div><b>${s}</b><span>Day streak</span></div><div><b>${st.bestStreak}</b><span>Best streak</span></div><div><b>${st.games}</b><span>Games played</span></div><div><b>${st.dailies}</b><span>Daily digs</span></div><div><b>${st.hits}</b><span>Right answers</span></div><div><b>${st.tops}</b><span>One in a craftillion</span></div>${bb}</div>
   ${crStatsHtml()}
-  ${ACC=='on'||ACC=='ro'?`<p class="h3">Leaderboard</p>${PLAYERS.length?`<ol class="lb">${PLAYERS.map((p,i)=>`<li class="${p.id==UID?'me':''}"><span>${i+1}</span><span>${esc(String(p.name||'Player'))}<small> · Lv ${(Number(p.level)||1)>=MAXL?'MAX':Number(p.level)||1} ${chip(Math.min(MAXL,Number(p.level)||1))}${p.streak&&(p.last==today()||p.last==yday())?' · '+Number(p.streak)+'d streak':''}</small></span><span class="pts">${Number(p.xp)>=1e9?'∞':Number(p.xp)||0} XP</span></li>`).join('')}</ol>`:'<p class="ans">No one on the board yet. Save a username and finish a game to be first.</p>'}`:''}`;
+  ${ACC=='on'||ACC=='ro'||ACC=='web'?`<p class="h3">Leaderboard</p>${PLAYERS.length?`<ol class="lb">${PLAYERS.map((p,i)=>`<li class="${p.id==UID?'me':''}"><span>${i+1}</span><span>${esc(String(p.name||'Player'))}<small> · Lv ${(Number(p.level)||1)>=MAXL?'MAX':Number(p.level)||1} ${chip(Math.min(MAXL,Number(p.level)||1))}${p.streak&&(p.last==today()||p.last==yday())?' · '+Number(p.streak)+'d streak':''}</small></span><span class="pts">${Number(p.xp)>=1e9?'∞':Number(p.xp)||0} XP</span></li>`).join('')}</ol>`:'<p class="ans">No one on the board yet. Save a username and finish a game to be first.</p>'}`:''}`;
   document.getElementById('shx').onclick=closeSheet;
   const se=document.getElementById('seer');if(se)se.onclick=()=>{sheetMode='r';renderSheet()};
   const mx=document.getElementById('maxme');if(mx)mx.onclick=()=>{const s2=getStats();s2.xp=1e9;store.set('craftillion-stats',s2);pushProfile();acctBtn();renderSheet()};
-  document.getElementById('unf').onsubmit=async e=>{e.preventDefault();const v=document.getElementById('un').value.trim(),m=document.getElementById('unm');
+  const uf=document.getElementById('unf');if(uf)uf.onsubmit=async e=>{e.preventDefault();const v=document.getElementById('un').value.trim(),m=document.getElementById('unm');
+    if(myName())return;
     if(!/^[A-Za-z0-9_]{3,16}$/.test(v)){m.textContent='Use 3 to 16 letters, numbers or underscores.';return}
+    if(WEB){const btn=uf.querySelector('button');btn.disabled=true;m.textContent='Saving…';
+      let r;try{r=await webApi('name',{name:v})}catch(err){r={error:'network'}}
+      btn.disabled=false;
+      if(r.name){NAMEMSG='Saved. Your username is locked in.';store.set('craftillion-name',r.name);pushProfile();acctBtn();renderSheet();return}
+      m.textContent=r.error=='taken'?'That username is taken. Try another.':r.error=='invalid'?'Use 3 to 16 letters, numbers or underscores.':'Could not save right now. Check your connection and try again.';return}
     if(DB&&canWrite){try{const q=await DB.collection('players').where('key','==',v.toLowerCase()).limit(3).get();if(q.docs.some(d=>d.id!=UID)){m.textContent='That username is taken. Try another.';return}}catch(err){}}
     store.set('craftillion-name',v);pushProfile();acctBtn();renderSheet();document.getElementById('unm').textContent=ACC=='on'?'Saved.':'Saved on this device.'};
 }
@@ -730,8 +761,8 @@ function renderRanks(){const el=document.getElementById('sheetc'),l=lvlOf(getSta
   <button class="btn" id="tomep" type="button" style="margin-top:16px">Back to profile</button>`;
   document.getElementById('shx').onclick=closeSheet;document.getElementById('tomep').onclick=()=>{sheetMode='p';renderSheet()}}
 let sheetMode='p';
-function openSheet(m){sheetMode=m=='r'?'r':'p';sheetOpen=true;document.getElementById('sheet').hidden=false;renderSheet()}
-function closeSheet(){sheetOpen=false;document.getElementById('sheet').hidden=true}
+function openSheet(m){sheetMode=m=='r'?'r':'p';sheetOpen=true;document.getElementById('sheet').hidden=false;renderSheet();if(WEB&&Date.now()-boardAt>5000)pullBoard()}
+function closeSheet(){sheetOpen=false;if(myName())NAMEMSG='';document.getElementById('sheet').hidden=true}
 document.getElementById('acct').onclick=()=>openSheet('p');
 document.getElementById('info').onclick=()=>openSheet('r');
 document.getElementById('sheet').onclick=e=>{if(e.target.id=='sheet')closeSheet()};
@@ -739,8 +770,8 @@ acctBtn();
 (async()=>{try{
   const cu=n=>window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null);
   const [u,db]=await Promise.all([cu('user'),cu('db')]);
-  if(!u||!db)return setAcct('off');
-  const id=await u.id();if(!id)return setAcct('off');
+  if(!u||!db)return initWeb();
+  const id=await u.id();if(!id)return initWeb();
   DB=db;UID=id;try{ISOWN=!!(await u.isOwner())}catch(e){}
   const local={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('craftillion-'))local[k]=store.get(k)}
   const snap=await DB.doc('data/users/'+id+'/save').get();
@@ -757,7 +788,7 @@ acctBtn();
   if(S&&!S.res.length&&S.left===undefined)start(mode);
   if(CR&&crMode=='daily'&&!CR.g.length){CR=null;setGame(store.get('craftillion-game')||'cl')}
   pushProfile();
-}catch(e){setAcct(DB?'ro':'off')}})();
+}catch(e){if(DB)setAcct('ro');else initWeb()}})();
 
 /* ---- Craftle ---- */
 const IT={P:['Oak planks','plank'],S:['Stick','stick'],C:['Cobblestone','cobble'],T:['Stone','stone'],I:['Iron ingot','ingot','#d8dde3','#9aa3ad'],G:['Gold ingot','ingot','#f6d55c','#c9962b'],D:['Diamond','gem','#7ff0e6','#2bb3a8'],R:['Redstone dust','dust','#e8342c','#8f1410'],K:['Coal','coal'],Y:['String','string'],L:['Leather','leather'],F:['Flint','flint'],E:['Feather','feather'],A:['Glass','glass'],W:['White wool','wool'],N:['Sand','sand'],U:['Gunpowder','dust','#6b7078','#3a3d42'],H:['Wheat','wheat'],Q:['Paper','paper']};

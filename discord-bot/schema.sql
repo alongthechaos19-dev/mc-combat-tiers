@@ -42,3 +42,20 @@ CREATE TABLE IF NOT EXISTS test_requests (
   tester_id   TEXT    NOT NULL,
   at          INTEGER NOT NULL
 );
+
+-- MCCT minis (Craftillion / Craftle) players on the shared leaderboard.
+-- Each browser gets a random id + secret; the name can only be set once.
+CREATE TABLE IF NOT EXISTS minis_players (
+  id          TEXT PRIMARY KEY,
+  secret_hash TEXT    NOT NULL,
+  name        TEXT    NOT NULL,
+  xp          INTEGER NOT NULL DEFAULT 0,
+  level       INTEGER NOT NULL DEFAULT 1,
+  streak      INTEGER NOT NULL DEFAULT 0,
+  last        TEXT,
+  data        TEXT,
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_minis_name ON minis_players (name COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS idx_minis_xp ON minis_players (xp DESC);

@@ -27,6 +27,7 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/api/players") return playersApi(request, env, ctx);
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
+    if (url.pathname.startsWith("/api/minis/")) return minisApi(request, url, env);
     if (request.method !== "POST") return new Response("MC Combat Tiers bot is running.");
 
     const body = await request.text();
@@ -702,6 +703,83 @@ async function verifySignature(publicKey, signature, timestamp, body) {
   }
 }
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS" };
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+/* ---------- MCCT minis: shared leaderboard ----------
+   Each browser makes a random id + secret. The id is public (shown on the board
+   so you can spot yourself); the secret proves it's you. Names are set once,
+   are unique (ignoring capitals) and can't be changed afterwards. */
+
+const MINIS_NAME = /^[A-Za-z0-9_]{3,16}$/;
+const MINIS_BOARD_SIZE = 25;
+
+async function minisApi(request, url, env) {
+  const out = (data, status = 200) =>
+    new Response(JSON.stringify(data), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  try {
+    if (request.method === "GET" && url.pathname === "/api/minis/players") {
+      const { results } = await env.DB.prepare(
+        "SELECT id, name, xp, level, streak, last FROM minis_players ORDER BY xp DESC, updated_at ASC LIMIT ?",
+      ).bind(MINIS_BOARD_SIZE).all();
+      return out({ players: results });
+    }
+    if (request.method !== "POST") return out({ error: "not_found" }, 404);
+
+    const body = await request.json().catch(() => ({}));
+    const id = String(body.id || ""), secret = String(body.secret || "");
+    if (!/^[A-Za-z0-9-]{16,64}$/.test(id) || secret.length < 16 || secret.length > 128) return out({ error: "bad_id" }, 400);
+    const hash = await sha256(secret);
+    const row = await env.DB.prepare("SELECT secret_hash, name FROM minis_players WHERE id = ?").bind(id).first();
+    if (row && row.secret_hash !== hash) return out({ error: "forbidden" }, 403);
+
+    // Who am I? (restores your name on this browser)
+    if (url.pathname === "/api/minis/me") return out({ name: row?.name || null });
+
+    // Pick a username: only once, and nobody else can have it
+    if (url.pathname === "/api/minis/name") {
+      if (row) return out({ error: "locked", name: row.name }, 409);
+      const name = String(body.name || "").trim();
+      if (!MINIS_NAME.test(name)) return out({ error: "invalid" }, 400);
+      const taken = await env.DB.prepare("SELECT 1 FROM minis_players WHERE name = ? COLLATE NOCASE").bind(name).first();
+      if (taken) return out({ error: "taken" }, 409);
+      const now = Date.now();
+      try {
+        await env.DB.prepare("INSERT INTO minis_players (id, secret_hash, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+          .bind(id, hash, name, now, now).run();
+      } catch {
+        return out({ error: "taken" }, 409); // someone grabbed it at the same moment
+      }
+      return out({ name });
+    }
+
+    // Save progress (the name in the request is ignored: it can't be changed here)
+    if (url.pathname === "/api/minis/profile") {
+      if (!row) return out({ error: "no_name" }, 409);
+      const p = body.profile || {};
+      const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
+      const last = /^\d{4}-\d\d-\d\d$/.test(String(p.last || "")) ? String(p.last) : null;
+      const data = JSON.stringify({
+        games: int(p.games, 0, 1e7), dailies: int(p.dailies, 0, 1e7), bestStreak: int(p.bestStreak, 0, 1e5),
+        tops: int(p.tops, 0, 1e7), bestBy: p.bestBy && typeof p.bestBy === "object" ? p.bestBy : {}, cr: p.cr && typeof p.cr === "object" ? p.cr : {},
+      }).slice(0, 4000);
+      await env.DB.prepare("UPDATE minis_players SET xp = ?, level = ?, streak = ?, last = ?, data = ?, updated_at = ? WHERE id = ?")
+        .bind(int(p.xp, 0, 1e9), int(p.level, 1, 1000), int(p.streak, 0, 1e5), last, data, Date.now(), id).run();
+      return out({ ok: true });
+    }
+    return out({ error: "not_found" }, 404);
+  } catch (e) {
+    console.error(e);
+    return out({ error: "server" }, 500);
+  }
+}
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 const hex = (s) => new Uint8Array(s.match(/.{2}/g).map((b) => parseInt(b, 16)));
 const json = (data) => new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } });
