@@ -123,7 +123,7 @@ export default {
 
   // Runs on the cron schedule in wrangler.toml
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.allSettled([syncAllRankRoles(env), sendRetestReminders(env)]).then((results) => {
+    ctx.waitUntil(Promise.allSettled([syncAllRankRoles(env), sendRetestReminders(env), resetBadMinisNames(env)]).then((results) => {
       for (const r of results) if (r.status === "rejected") console.error(r.reason);
     }));
   },
@@ -726,8 +726,9 @@ async function minisApi(request, url, env) {
       const { results } = await env.DB.prepare(
         "SELECT id, name, xp, level, streak, last FROM minis_players ORDER BY xp DESC, updated_at ASC LIMIT ?",
       ).bind(MINIS_BOARD_SIZE).all();
-      // Safety net: never show a rude name, even one saved before the filter existed
-      return out({ players: results.map((p) => (isBadName(p.name) ? { ...p, name: "Player" } : p)) });
+      // Safety net: any rude name that got in (e.g. before a filter update) is reset to Player_####
+      for (const p of results) if (isBadName(p.name)) p.name = await resetMinisName(env, p.id);
+      return out({ players: results });
     }
     if (request.method !== "POST") return out({ error: "not_found" }, 404);
 
@@ -739,7 +740,10 @@ async function minisApi(request, url, env) {
     if (row && row.secret_hash !== hash) return out({ error: "forbidden" }, 403);
 
     // Who am I? (restores your name on this browser)
-    if (url.pathname === "/api/minis/me") return out({ name: row?.name || null });
+    if (url.pathname === "/api/minis/me") {
+      if (row && isBadName(row.name)) return out({ name: await resetMinisName(env, id), reset: true });
+      return out({ name: row?.name || null });
+    }
 
     // Pick or change your username. Nobody else can have the same one, and rude names are refused.
     if (url.pathname === "/api/minis/name") {
@@ -778,6 +782,26 @@ async function minisApi(request, url, env) {
     console.error(e);
     return out({ error: "server" }, 500);
   }
+}
+
+// Renames a player to a free Player_#### name and returns it
+async function resetMinisName(env, id) {
+  for (let i = 0; i < 20; i++) {
+    const name = "Player_" + String(Math.floor(1000 + Math.random() * (i < 10 ? 9000 : 999000)));
+    try {
+      const r = await env.DB.prepare(
+        "UPDATE minis_players SET name = ? WHERE id = ? AND NOT EXISTS (SELECT 1 FROM minis_players WHERE name = ? COLLATE NOCASE)",
+      ).bind(name, id, name).run();
+      if (r.meta.changes) return name;
+    } catch {} // name collided, try another
+  }
+  return "Player";
+}
+
+// Cron sweep: resets every rude username in the minis leaderboard
+async function resetBadMinisNames(env) {
+  const { results } = await env.DB.prepare("SELECT id, name FROM minis_players").all();
+  for (const p of results) if (isBadName(p.name)) console.log("minis: reset rude name ->", await resetMinisName(env, p.id));
 }
 
 async function sha256(text) {

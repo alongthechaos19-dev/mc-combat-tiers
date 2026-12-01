@@ -697,7 +697,7 @@ function record(R){const st=getStats();const gx=R.mode=='daily'?R.total:Math.rou
   if(R.mode=='daily'){st.dailies++;if(st.last!=R.day){st.streak=st.last==yday()?st.streak+1:1;st.last=R.day}st.bestStreak=Math.max(st.bestStreak,st.streak)}
   store.set('craftillion-stats',st);pushProfile();acctBtn()}
 /* Shared leaderboard on the MC Combat Tiers server (used when this isn't running as a Claude artifact).
-   This browser gets a random id + secret; the username is claimed once and can't be changed. */
+   This browser gets a random id + secret. A username is required to play; it can be changed but must be unique. */
 const MINIS_API='https://mc-combat-tiers-bot.alongthechaos19.workers.dev/api/minis';
 let WEB=null,NAMEMSG='',boardAt=0;
 const rid=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -709,8 +709,9 @@ async function initWeb(){try{
   WEB=me;UID=me.id;
   const r=await webApi('me');if(r.error)throw new Error(r.error);
   if(r.name)store.set('craftillion-name',r.name);
+  if(r.reset)NAMEMSG='Your old username wasn\'t allowed, so it was changed to '+r.name+'. You can pick a new one.';
   else if(myName()){const c=await webApi('name',{name:myName()});if(!c.name){try{localStorage.removeItem('craftillion-name')}catch(e){}NAMEMSG='The name you used before can\'t be used (taken or not allowed). Pick a new one.'}}
-  setAcct('web');pullBoard();pushProfile();
+  setAcct('web');pullBoard();pushProfile();if(r.reset&&!sheetOpen)openSheet('p');
   setInterval(()=>{if(sheetOpen)pullBoard()},30000);
 }catch(e){WEB=null;UID=null;setAcct('off')}}
 function pushProfile(){
@@ -722,13 +723,16 @@ function pushProfile(){
   wq=wq.then(()=>DB.doc('players/'+UID).set(body)).catch(()=>{})}
 function xpLine(){const st=getStats(),l=lvlOf(st.xp);return `${lastXp?'+'+lastXp+' XP · ':''}Level ${l>=MAXL?'MAX':l} ${chip(l)} · ${st.xp>=1e9?'∞':st.xp} XP${liveStreak(st)?' · '+liveStreak(st)+'-day streak':''}`}
 function acctBtn(){const b=document.getElementById('acct');if(!b)return;const st=getStats(),s=liveStreak(st);const l=lvlOf(st.xp);b.innerHTML=esc(myName()||'Profile')+' · Lv '+(l>=MAXL?'MAX':l)+(s?' · '+s+'d':'')+' '+chip(l)}
-function setAcct(s){ACC=s;acctBtn();if(sheetOpen)renderSheet()}
+// A username is required before playing whenever the leaderboard is reachable
+const needName=()=>(ACC=='web'||ACC=='on')&&!myName();
+function setAcct(s){ACC=s;acctBtn();if(needName()){sheetMode='p';if(!sheetOpen)openSheet('p');else renderSheet()}else if(sheetOpen)renderSheet()}
 function renderSheet(){if(sheetMode=='r')return renderRanks();const el=document.getElementById('sheetc'),st=getStats(),l=lvlOf(st.xp),a=XPN(l),b=XPN(l+1),pc=l>=MAXL?100:Math.min(100,Math.round((st.xp-a)/(b-a)*100)),s=liveStreak(st);
   const msg=ACC=='on'?'Signed in with your Claude account. Progress saves automatically and follows you to any device.':ACC=='ro'?'You can view this page but not save to it. Ask the owner to share it with you as a Contributor to sync progress.':ACC=='wait'?'Connecting to your account…':ACC=='web'?'Your progress is saved in this browser, and your XP shows on the shared leaderboard. Clearing your browser data loses your progress and username.':'Your progress is saved in this browser on this device. The leaderboard is offline right now.';
   const bb=['e','m','h','s'].map(d=>`<div><b>${st.bestBy[d]||0}</b><span>Best ${DN[d]}</span></div>`).join('');
-  el.innerHTML=`<div class="meta"><span>Your profile</span><button class="btn" id="shx" type="button" style="min-height:36px;padding:0 14px;font-size:13px">Close</button></div>
-  <p class="q" style="margin:14px 0 6px">${myName()?esc(myName()):'Pick a username'}</p>
-  <p class="ans" style="margin:0">${msg}</p>
+  const req=needName();
+  el.innerHTML=`<div class="meta"><span>${req?'Welcome!':'Your profile'}</span>${req?'':'<button class="btn" id="shx" type="button" style="min-height:36px;padding:0 14px;font-size:13px">Close</button>'}</div>
+  <p class="q" style="margin:14px 0 6px">${myName()?esc(myName()):req?'Pick a username to play':'Pick a username'}</p>
+  <p class="ans" style="margin:0">${req?'You need a username before you can play. It shows next to your XP on the shared leaderboard.':msg}</p>
   ${ACC=='wait'?''
     :ACC=='off'?`<p class="ans" style="margin:8px 0 0">Connect to the internet to ${myName()?'change':'pick'} your username.</p>`
     :`<form id="unf" autocomplete="off" style="margin-top:14px"><input id="un" maxlength="16" placeholder="Username (3–16 letters, numbers, _)" value="${esc(myName())}" aria-label="Username"><button class="btn pri" type="submit">${myName()?'Change':'Save'}</button></form>
@@ -738,7 +742,7 @@ function renderSheet(){if(sheetMode=='r')return renderRanks();const el=document.
   <div class="sgrid"><div><b>${s}</b><span>Day streak</span></div><div><b>${st.bestStreak}</b><span>Best streak</span></div><div><b>${st.games}</b><span>Games played</span></div><div><b>${st.dailies}</b><span>Daily digs</span></div><div><b>${st.hits}</b><span>Right answers</span></div><div><b>${st.tops}</b><span>One in a craftillion</span></div>${bb}</div>
   ${crStatsHtml()}
   ${ACC=='on'||ACC=='ro'||ACC=='web'?`<p class="h3">Leaderboard</p>${PLAYERS.length?`<ol class="lb">${PLAYERS.map((p,i)=>`<li class="${p.id==UID?'me':''}"><span>${i+1}</span><span>${esc(String(p.name||'Player'))}<small> · Lv ${(Number(p.level)||1)>=MAXL?'MAX':Number(p.level)||1} ${chip(Math.min(MAXL,Number(p.level)||1))}${p.streak&&(p.last==today()||p.last==yday())?' · '+Number(p.streak)+'d streak':''}</small></span><span class="pts">${Number(p.xp)>=1e9?'∞':Number(p.xp)||0} XP</span></li>`).join('')}</ol>`:'<p class="ans">No one on the board yet. Save a username and finish a game to be first.</p>'}`:''}`;
-  document.getElementById('shx').onclick=closeSheet;
+  const sx=document.getElementById('shx');if(sx)sx.onclick=closeSheet;
   const se=document.getElementById('seer');if(se)se.onclick=()=>{sheetMode='r';renderSheet()};
   const mx=document.getElementById('maxme');if(mx)mx.onclick=()=>{const s2=getStats();s2.xp=1e9;store.set('craftillion-stats',s2);pushProfile();acctBtn();renderSheet()};
   const uf=document.getElementById('unf');if(uf)uf.onsubmit=async e=>{e.preventDefault();const v=document.getElementById('un').value.trim(),m=document.getElementById('unm');
@@ -747,10 +751,10 @@ function renderSheet(){if(sheetMode=='r')return renderRanks();const el=document.
     if(WEB){const btn=uf.querySelector('button');btn.disabled=true;m.textContent='Saving…';
       let r;try{r=await webApi('name',{name:v})}catch(err){r={error:'network'}}
       btn.disabled=false;
-      if(r.name){NAMEMSG='Saved.';store.set('craftillion-name',r.name);pushProfile();acctBtn();renderSheet();return}
+      if(r.name){const first=!myName();NAMEMSG='Saved.';store.set('craftillion-name',r.name);pushProfile();acctBtn();if(first)closeSheet();else renderSheet();return}
       m.textContent=r.error=='taken'?'That username is taken. Try another.':r.error=='inappropriate'?'That username isn\'t allowed. Pick something else.':r.error=='invalid'?'Use 3 to 16 letters, numbers or underscores.':'Could not save right now. Check your connection and try again.';return}
     if(DB&&canWrite){try{const q=await DB.collection('players').where('key','==',v.toLowerCase()).limit(3).get();if(q.docs.some(d=>d.id!=UID)){m.textContent='That username is taken. Try another.';return}}catch(err){}}
-    store.set('craftillion-name',v);pushProfile();acctBtn();renderSheet();document.getElementById('unm').textContent=ACC=='on'?'Saved.':'Saved on this device.'};
+    const first=!myName();store.set('craftillion-name',v);pushProfile();acctBtn();if(first){closeSheet();return}renderSheet();document.getElementById('unm').textContent=ACC=='on'?'Saved.':'Saved on this device.'};
 }
 function renderRanks(){const el=document.getElementById('sheetc'),l=lvlOf(getStats().xp),rows=RK.slice().reverse();
   el.innerHTML=`<div class="meta"><span>Ranks</span><button class="btn" id="shx" type="button" style="min-height:36px;padding:0 14px;font-size:13px">Close</button></div>
@@ -761,7 +765,7 @@ function renderRanks(){const el=document.getElementById('sheetc'),l=lvlOf(getSta
   document.getElementById('shx').onclick=closeSheet;document.getElementById('tomep').onclick=()=>{sheetMode='p';renderSheet()}}
 let sheetMode='p';
 function openSheet(m){sheetMode=m=='r'?'r':'p';sheetOpen=true;document.getElementById('sheet').hidden=false;renderSheet();if(WEB&&Date.now()-boardAt>5000)pullBoard()}
-function closeSheet(){sheetOpen=false;if(myName())NAMEMSG='';document.getElementById('sheet').hidden=true}
+function closeSheet(){if(needName()){sheetMode='p';renderSheet();return}sheetOpen=false;if(myName())NAMEMSG='';document.getElementById('sheet').hidden=true}
 document.getElementById('acct').onclick=()=>openSheet('p');
 document.getElementById('info').onclick=()=>openSheet('r');
 document.getElementById('sheet').onclick=e=>{if(e.target.id=='sheet')closeSheet()};
