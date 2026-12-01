@@ -709,7 +709,7 @@ async function initWeb(){try{
   WEB=me;UID=me.id;
   const r=await webApi('me');if(r.error)throw new Error(r.error);
   if(r.name)store.set('craftillion-name',r.name);
-  else if(myName()){const c=await webApi('name',{name:myName()});if(!c.name){try{localStorage.removeItem('craftillion-name')}catch(e){}NAMEMSG='Someone already has the name you used before. Pick a new one.'}}
+  else if(myName()){const c=await webApi('name',{name:myName()});if(!c.name){try{localStorage.removeItem('craftillion-name')}catch(e){}NAMEMSG='The name you used before can\'t be used (taken or not allowed). Pick a new one.'}}
   setAcct('web');pullBoard();pushProfile();
   setInterval(()=>{if(sheetOpen)pullBoard()},30000);
 }catch(e){WEB=null;UID=null;setAcct('off')}}
@@ -729,11 +729,10 @@ function renderSheet(){if(sheetMode=='r')return renderRanks();const el=document.
   el.innerHTML=`<div class="meta"><span>Your profile</span><button class="btn" id="shx" type="button" style="min-height:36px;padding:0 14px;font-size:13px">Close</button></div>
   <p class="q" style="margin:14px 0 6px">${myName()?esc(myName()):'Pick a username'}</p>
   <p class="ans" style="margin:0">${msg}</p>
-  ${myName()?`<p class="ans" style="margin:8px 0 0">Usernames are set once and can't be changed.</p>`
-    :ACC=='wait'?''
-    :ACC=='off'?`<p class="ans" style="margin:8px 0 0">Connect to the internet to pick your username.</p>`
-    :`<form id="unf" autocomplete="off" style="margin-top:14px"><input id="un" maxlength="16" placeholder="Username (3–16 letters, numbers, _)" aria-label="Username"><button class="btn pri" type="submit">Save</button></form>
-  <p class="ans" style="margin:6px 0 0">Choose carefully: you can only pick your username once.</p>`}
+  ${ACC=='wait'?''
+    :ACC=='off'?`<p class="ans" style="margin:8px 0 0">Connect to the internet to ${myName()?'change':'pick'} your username.</p>`
+    :`<form id="unf" autocomplete="off" style="margin-top:14px"><input id="un" maxlength="16" placeholder="Username (3–16 letters, numbers, _)" value="${esc(myName())}" aria-label="Username"><button class="btn pri" type="submit">${myName()?'Change':'Save'}</button></form>
+  <p class="ans" style="margin:6px 0 0">You can change your username any time, but nobody can share a name and rude names aren't allowed.</p>`}
   <p class="msg" id="unm">${esc(NAMEMSG)}</p>
   <p class="h3">Level ${l}${l>=MAXL?' (max)':''} ${chip(l)}</p><div class="xpbar"><i style="width:${pc}%"></i></div><p class="ans" style="margin:0">${l>=MAXL?(st.xp>=1e9?'∞':st.xp.toLocaleString())+' XP · Max level · '+(st.xp>=1e9?'∞':(st.xp-XPN(MAXL)).toLocaleString())+' overflow XP':st.xp.toLocaleString()+' XP · '+(b-st.xp).toLocaleString()+' XP to level '+(l+1)+nextRank(l)}</p><button class="btn" id="seer" type="button" style="min-height:36px;padding:0 14px;font-size:13px;margin-top:10px">See all ranks</button>${ISOWN&&st.xp<1e9?'<button class="btn" id="maxme" type="button" style="min-height:36px;padding:0 14px;font-size:13px;margin:10px 0 0 8px">Owner: max out my rank</button>':''}
   <div class="sgrid"><div><b>${s}</b><span>Day streak</span></div><div><b>${st.bestStreak}</b><span>Best streak</span></div><div><b>${st.games}</b><span>Games played</span></div><div><b>${st.dailies}</b><span>Daily digs</span></div><div><b>${st.hits}</b><span>Right answers</span></div><div><b>${st.tops}</b><span>One in a craftillion</span></div>${bb}</div>
@@ -743,13 +742,13 @@ function renderSheet(){if(sheetMode=='r')return renderRanks();const el=document.
   const se=document.getElementById('seer');if(se)se.onclick=()=>{sheetMode='r';renderSheet()};
   const mx=document.getElementById('maxme');if(mx)mx.onclick=()=>{const s2=getStats();s2.xp=1e9;store.set('craftillion-stats',s2);pushProfile();acctBtn();renderSheet()};
   const uf=document.getElementById('unf');if(uf)uf.onsubmit=async e=>{e.preventDefault();const v=document.getElementById('un').value.trim(),m=document.getElementById('unm');
-    if(myName())return;
+    if(v===myName()){m.textContent='That is already your username.';return}
     if(!/^[A-Za-z0-9_]{3,16}$/.test(v)){m.textContent='Use 3 to 16 letters, numbers or underscores.';return}
     if(WEB){const btn=uf.querySelector('button');btn.disabled=true;m.textContent='Saving…';
       let r;try{r=await webApi('name',{name:v})}catch(err){r={error:'network'}}
       btn.disabled=false;
-      if(r.name){NAMEMSG='Saved. Your username is locked in.';store.set('craftillion-name',r.name);pushProfile();acctBtn();renderSheet();return}
-      m.textContent=r.error=='taken'?'That username is taken. Try another.':r.error=='invalid'?'Use 3 to 16 letters, numbers or underscores.':'Could not save right now. Check your connection and try again.';return}
+      if(r.name){NAMEMSG='Saved.';store.set('craftillion-name',r.name);pushProfile();acctBtn();renderSheet();return}
+      m.textContent=r.error=='taken'?'That username is taken. Try another.':r.error=='inappropriate'?'That username isn\'t allowed. Pick something else.':r.error=='invalid'?'Use 3 to 16 letters, numbers or underscores.':'Could not save right now. Check your connection and try again.';return}
     if(DB&&canWrite){try{const q=await DB.collection('players').where('key','==',v.toLowerCase()).limit(3).get();if(q.docs.some(d=>d.id!=UID)){m.textContent='That username is taken. Try another.';return}}catch(err){}}
     store.set('craftillion-name',v);pushProfile();acctBtn();renderSheet();document.getElementById('unm').textContent=ACC=='on'?'Saved.':'Saved on this device.'};
 }

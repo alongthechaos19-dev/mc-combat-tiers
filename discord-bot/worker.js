@@ -16,6 +16,7 @@
 // ============================================================
 
 import { MODE_NAMES, TITLES, buildPlayers, parseMode, parseTierRole, points, titleFor } from "../discord-sync/roles.js";
+import { isBadName } from "./name-filter.js";
 
 const API = "https://discord.com/api/v10";
 const DAY = 24 * 60 * 60 * 1000;
@@ -711,8 +712,8 @@ const CORS = {
 
 /* ---------- MCCT minis: shared leaderboard ----------
    Each browser makes a random id + secret. The id is public (shown on the board
-   so you can spot yourself); the secret proves it's you. Names are set once,
-   are unique (ignoring capitals) and can't be changed afterwards. */
+   so you can spot yourself); the secret proves it's you. Names can be changed,
+   but must be unique (ignoring capitals) and pass the rude-name filter (name-filter.js). */
 
 const MINIS_NAME = /^[A-Za-z0-9_]{3,16}$/;
 const MINIS_BOARD_SIZE = 25;
@@ -725,7 +726,8 @@ async function minisApi(request, url, env) {
       const { results } = await env.DB.prepare(
         "SELECT id, name, xp, level, streak, last FROM minis_players ORDER BY xp DESC, updated_at ASC LIMIT ?",
       ).bind(MINIS_BOARD_SIZE).all();
-      return out({ players: results });
+      // Safety net: never show a rude name, even one saved before the filter existed
+      return out({ players: results.map((p) => (isBadName(p.name) ? { ...p, name: "Player" } : p)) });
     }
     if (request.method !== "POST") return out({ error: "not_found" }, 404);
 
@@ -739,16 +741,17 @@ async function minisApi(request, url, env) {
     // Who am I? (restores your name on this browser)
     if (url.pathname === "/api/minis/me") return out({ name: row?.name || null });
 
-    // Pick a username: only once, and nobody else can have it
+    // Pick or change your username. Nobody else can have the same one, and rude names are refused.
     if (url.pathname === "/api/minis/name") {
-      if (row) return out({ error: "locked", name: row.name }, 409);
       const name = String(body.name || "").trim();
       if (!MINIS_NAME.test(name)) return out({ error: "invalid" }, 400);
-      const taken = await env.DB.prepare("SELECT 1 FROM minis_players WHERE name = ? COLLATE NOCASE").bind(name).first();
+      if (isBadName(name)) return out({ error: "inappropriate" }, 400);
+      const taken = await env.DB.prepare("SELECT 1 FROM minis_players WHERE name = ? COLLATE NOCASE AND id != ?").bind(name, id).first();
       if (taken) return out({ error: "taken" }, 409);
       const now = Date.now();
       try {
-        await env.DB.prepare("INSERT INTO minis_players (id, secret_hash, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+        if (row) await env.DB.prepare("UPDATE minis_players SET name = ?, updated_at = ? WHERE id = ?").bind(name, now, id).run();
+        else await env.DB.prepare("INSERT INTO minis_players (id, secret_hash, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
           .bind(id, hash, name, now, now).run();
       } catch {
         return out({ error: "taken" }, 409); // someone grabbed it at the same moment
